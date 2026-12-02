@@ -140,7 +140,11 @@ const Mobile = (() => {
     $('#app').innerHTML = html;
   }
   function welcomeHtml() {
-    const install = ios() && !standalone() ? `<div class="card m-tip"><b>À faire une fois :</b> touche <b>Partager</b> ⬆ en bas de Safari, puis <b>« Sur l’écran d’accueil »</b>. L’appli s’ouvrira ensuite en plein écran, comme les autres.</div>` : '';
+    const install = ios() && !standalone() ? `<div class="card m-tip"><b>À faire une fois</b> (Apple ne permet pas à un site de s’installer tout seul) :
+      <ol class="small"><li>Touche <b>Partager</b> ⬆ dans Safari (pas en navigation privée).</li>
+        <li><b>« Sur l’écran d’accueil »</b> (fais défiler la liste si besoin).</li>
+        <li>Active <b>« Ouvrir en tant qu’app web »</b> (interrupteur vert), puis <b>Ajouter</b>.</li></ol>
+      <p class="small muted">Ensuite, ouvre l’appli depuis son icône : plus de barre d’adresse Safari.</p></div>` : '';
     return `<div class="m-hero"><div class="m-logo">🏃</div><h1>Analyse Course</h1>
       <p class="sub">Tes sorties, tes courbes et tes prédictions, sur ton iPhone.</p></div>
       ${install}
