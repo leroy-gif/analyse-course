@@ -2,7 +2,7 @@
    • code de l'appli : mis en cache à l'installation (liste et version écrites par outils/construire_mobile.py) ;
    • fonds de carte (Esri) : gardés au fur et à mesure (2 000 tuiles au plus).
    Les données (déchiffrées) ne passent jamais par ici : elles sont dans le stockage de l'appli. */
-const VERSION = "708002cd0c";
+const VERSION = "a25309c531";
 const FILES = [
  "./",
  "css/app.css",
@@ -57,7 +57,9 @@ const FILES = [
 const CODE = 'code-' + VERSION, TILES = 'tuiles', MAX_TILES = 2000;
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CODE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+  // cache: 'reload' : fichiers pris sur le serveur, jamais dans le cache HTTP du navigateur
+  // (GitHub Pages le garde 10 min : sinon la nouvelle version pourrait contenir d'anciens fichiers)
+  e.waitUntil(caches.open(CODE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CODE && k !== TILES).map(k => caches.delete(k))))
