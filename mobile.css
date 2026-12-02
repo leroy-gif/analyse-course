@@ -30,6 +30,7 @@ body.mobile.m-gate #side{display:none}
 .m-logo{display:inline-grid;place-items:center;width:72px;height:72px;border-radius:18px;background:var(--accent);font-size:40px;margin-bottom:10px}
 .m-big{width:100%;font-size:17px;padding:12px}
 .m-tip{border-color:var(--accent)}
+.m-install{display:block;margin:0;padding:9px 14px;background:var(--accent);color:#fff;font-weight:600;font-size:14px;text-decoration:none}
 .m-btn{display:block;text-align:center;padding:11px;border-radius:10px;border:1px solid var(--accent);color:var(--accent);font-weight:600;text-decoration:none}
 .m-menu{padding:4px 0}
 .m-menu a{display:flex;align-items:center;gap:12px;padding:14px 18px;color:var(--ink);text-decoration:none;border-bottom:1px solid var(--border)}

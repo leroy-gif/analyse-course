@@ -139,8 +139,10 @@ const Mobile = (() => {
     document.body.classList.add('m-gate');
     $('#app').innerHTML = html;
   }
-  function welcomeHtml() {
-    const install = ios() && !standalone() ? `<div class="card m-tip"><b>À faire une fois</b> (Apple ne permet pas à un site de s’installer tout seul) :
+  const needInstall = () => ios() && !standalone();
+  /* Installation sur l'écran d'accueil (affichée tant que l'appli tourne dans Safari) */
+  function installHtml() {
+    return `<div class="card m-tip"><b>À faire une fois</b> (Apple ne permet pas à un site de s’installer tout seul) :
       <ol class="small"><li>Touche <b>Partager</b> ⬆ dans Safari (pas en navigation privée).</li>
         <li><b>« Sur l’écran d’accueil »</b> (fais défiler la liste si besoin).</li>
         <li>Active <b>« Ouvrir en tant qu’app web »</b> (interrupteur vert), puis <b>Ajouter</b>.</li></ol>
@@ -149,7 +151,11 @@ const Mobile = (() => {
       <p><a class="m-btn" href="installer.mobileconfig">Installer l’icône (profil)</a></p>
       <ol class="small"><li>Touche le bouton, puis <b>Autoriser</b> (ou <b>Télécharger</b> : ouvre alors l’appli <b>Fichiers</b> → Téléchargements → touche « installer.mobileconfig »).</li>
         <li>Ouvre <b>Réglages</b> → <b>« Profil téléchargé »</b> (tout en haut) → <b>Installer</b> (code de l’iPhone) → <b>Installer</b>.</li>
-        <li>L’icône « Course » apparaît : elle ouvre l’appli en plein écran. (Le profil n’ajoute que cette icône ; on le supprime dans Réglages → Général → VPN et gestion de l’appareil.)</li></ol></div>` : '';
+        <li>L’icône « Course » apparaît : elle ouvre l’appli en plein écran. (Le profil n’ajoute que cette icône ; on le supprime dans Réglages → Général → VPN et gestion de l’appareil.)</li></ol></div>`;
+  }
+  const viewInstall = () => `<h1>Installer l’appli</h1>${standalone() ? '<div class="card"><p>✓ L’appli est déjà installée : tu l’as ouverte depuis son icône.</p></div>' : installHtml()}`;
+  function welcomeHtml() {
+    const install = needInstall() ? installHtml() : '';
     return `<div class="m-hero"><div class="m-logo">🏃</div><h1>Analyse Course</h1>
       <p class="sub">Tes sorties, tes courbes et tes prédictions, sur ton iPhone.</p></div>
       ${install}
@@ -168,10 +174,15 @@ const Mobile = (() => {
     h.innerHTML = `<span class="m-brand">🏃 Analyse Course</span><span class="m-age ${age > 3 * C.DAY ? 'warn' : 'muted'}">données du ${when(m.date)}</span>
       <button class="m-sync" title="Mettre à jour (choisir le fichier dans iCloud)" onclick="Mobile.pickFile()">↻</button>`;
     document.body.prepend(h);
+    if (needInstall()) {                       // encore dans Safari : rappel pour installer l'icône
+      const b = document.createElement('a'); b.className = 'm-install'; b.href = '#/installer';
+      b.textContent = '📲 Installer l’appli sur l’écran d’accueil ›';
+      h.after(b);
+    }
   }
 
   /* ------------------------------------------------------------ 6. pages propres à l'iPhone */
-  const PLUS = [['#/calendrier', 'Calendrier', 'cal'], ['#/stats', 'Statistiques', 'bars'], ['#/segments', 'Segments', 'flag'], ['#/coach', 'Bilans du coach', 'chat'], ['#/profil', 'Données et réglages', 'user']];
+  const PLUS = [['#/calendrier', 'Calendrier', 'cal'], ['#/stats', 'Statistiques', 'bars'], ['#/segments', 'Segments', 'flag'], ['#/coach', 'Bilans du coach', 'chat'], ['#/profil', 'Données et réglages', 'user'], ['#/installer', 'Installer l’appli', 'home']];
   const TABS = [['#/', 'Accueil', 'home'], ['#/sorties', 'Sorties', 'list'], ['#/progression', 'Progrès', 'trend'], ['#/predictions', 'Prédictions', 'target'], ['#/plus', 'Plus', 'more']];
   function viewPlus() {
     return `<h1>Plus</h1><div class="card m-menu">${PLUS.map(([h, l, i]) => `<a href="${h}"><svg viewBox="0 0 24 24">${ICON[i]}</svg><span>${l}</span><span class="right muted">›</span></a>`).join('')}</div>`;
@@ -218,7 +229,12 @@ const Mobile = (() => {
   }
   async function boot(start) {
     document.body.classList.add('mobile');
-    if ('serviceWorker' in navigator && isSecureContext && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(e => console.warn('service worker', e));
+    if ('serviceWorker' in navigator && isSecureContext && location.protocol !== 'file:') {
+      // nouvelle version de l'appli en ligne → rechargement aussitôt (sinon l'ancienne reste affichée jusqu'au lancement suivant)
+      const had = !!navigator.serviceWorker.controller;
+      navigator.serviceWorker.addEventListener('controllerchange', () => { if (had) location.reload(); });
+      navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(e => console.warn('service worker', e));
+    }
     if (!hasData()) { screen(welcomeHtml()); return; }
     ICON.more = '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>';
     // pages de l'iPhone à la place des pages réservées au PC
@@ -226,7 +242,7 @@ const Mobile = (() => {
       if (r[0] === '#/coach') { r[1] = 'Bilans'; r[2] = viewBilans; }
       if (r[0] === '#/profil') { r[1] = 'Données'; r[2] = viewData; }
     }
-    ROUTES.push(['#/plus', 'Plus', viewPlus, 'more']);
+    ROUTES.push(['#/plus', 'Plus', viewPlus, 'more'], ['#/installer', 'Installer', viewInstall, 'home']);
     for (const f of READONLY) if (typeof window[f] === 'function') window[f] = readOnly;
     P.theme = theme(); applyTheme();
     header();
