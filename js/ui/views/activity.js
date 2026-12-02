@@ -1,10 +1,12 @@
 /* =============================================================================
-   VUE — Détail d'une sortie
+   VUE — Détail d'une sortie (mise en page façon Strava)
    -----------------------------------------------------------------------------
-   Résumé · ressenti + chaussures · courbes (allure, allure ajustée, FC,
-   altitude) · carte · zones FC · zones d'allure · fractionné · course ·
-   puissance · foulée · segments · coach IA · km/tours · meilleurs passages ·
-   sorties comparables · superposition · corrections et export
+   En-tête : titre + chiffres clés, carte pleine largeur, profil d'altitude.
+   Puis des ONGLETS (un seul affiché, mémorisé par sortie) :
+     Aperçu       coach IA · séance prévue · fractionné · course · ressenti
+     Analyse      courbes allure / FC · zones FC et dérive · zones d'allure · puissance · foulée
+     Tours et km  kilomètres en barres (« splits ») · tours de la montre · meilleurs passages (médailles)
+     Segments · Comparer (comparables, superposition, contrôle des chiffres) · Corriger / exporter
    ============================================================================= */
 'use strict';
 
@@ -255,8 +257,8 @@ function checkCard(a) {
     <p class="muted small note">Entre parenthèses : écart de l’appli (appli − référence). Tolérances : distance 1 %, temps 3 %, FC ±3 bpm, dénivelé 15 %. Le VO2max est indiqué pour information (modèles différents).</p></details>`;
 }
 /* ---------- corriger / exporter */
-function toolsCard(a) {
-  return `<details class="card"><summary><b>Corriger ou exporter cette sortie</b></summary>
+function toolsCard(a, open = false) {
+  return `<details class="card"${open ? ' open' : ''}><summary><b>Corriger ou exporter cette sortie</b></summary>
     <h3>Rogner (montre oubliée en marche, début raté…)</h3>
     <div class="form"><label>Garder du km<input id="crA" type="number" step="0.01" min="0" value="0"></label>
       <label>au km<input id="crB" type="number" step="0.01" min="0" value="${(a.m.dist / 1000).toFixed(2)}"></label><button onclick="editAct('${a.id}','crop')">Rogner</button></div>
@@ -266,7 +268,7 @@ function toolsCard(a) {
     <p><label class="check"><input type="checkbox" ${a.isRun ? 'checked' : ''} onchange="editAct('${a.id}','type',this.checked)"> C’est une sortie de course à pied (sinon : ignorée dans les analyses)</label></p>
     ${a.orig ? `<p><button onclick="editAct('${a.id}','undo')">Annuler toutes les corrections</button></p>` : ''}
     <h3>Exporter</h3>
-    <p class="flex">${a.lat.length ? `<button onclick="exportAct('${a.id}','gpx')">GPX</button>` : ''}<button onclick="exportAct('${a.id}','tcx')">TCX</button><button onclick="exportAct('${a.id}','png')">Image récap (PNG)</button>
+    <p class="flex">${a.lat.length ? `<button onclick="exportAct('${a.id}','gpx')">GPX</button>` : ''}<button onclick="exportAct('${a.id}','tcx')">TCX</button><button onclick="exportAct('${a.id}','png')">Image récap (PNG)</button><button class="primary" onclick="exportAct('${a.id}','story')">Image story à partager</button>
       <span class="muted small">GPX/TCX : importables dans Strava, Garmin Connect, etc.</span></p></details>`;
 }
 async function editAct(id, op, v) {
@@ -285,7 +287,8 @@ async function exportAct(id, fmt) {
   try {
     if (fmt === 'gpx') await saveBlob(base + '.gpx', new Blob([C.toGPX(a)], { type: 'application/gpx+xml' }));
     if (fmt === 'tcx') await saveBlob(base + '.tcx', new Blob([C.toTCX(a)], { type: 'application/xml' }));
-    if (fmt === 'png') await saveBlob(base + '.png', await recapImage(a));
+    if (fmt === 'png') await shareImage(base + '.png', await recapImage(a));
+    if (fmt === 'story') await shareImage(base + ' (story).png', await storyImage(a));
   } catch (e) { alert('Export impossible : ' + e.message); }
 }
 /* Image récap 1080 × 1350 (tracé + chiffres clés), sans fond de carte */
@@ -314,8 +317,86 @@ function recapImage(a) {
   g.fillStyle = '#898781'; g.font = '26px Segoe UI, system-ui, sans-serif'; g.fillText('Analyse Course', 70, H - 50);
   return new Promise(res => cv.toBlob(res, 'image/png'));
 }
+/* Image « story » 1080 × 1920 (Instagram, WhatsApp) façon Strava : fond orange, tracé blanc, gros chiffres */
+function storyImage(a) {
+  const W = 1080, H = 1920, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const g = cv.getContext('2d'), m = a.m, F = 'Segoe UI, system-ui, -apple-system, sans-serif';
+  const grd = g.createLinearGradient(0, 0, W, H); grd.addColorStop(0, '#f26a21'); grd.addColorStop(1, '#a3300a');
+  g.fillStyle = grd; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#fff'; g.textBaseline = 'alphabetic';
+  g.font = `600 40px ${F}`; g.globalAlpha = 0.85; g.fillText(fDate(a.start, { weekday: 'long', day: 'numeric', month: 'long' }).toUpperCase(), 90, 170); g.globalAlpha = 1;
+  g.font = `700 76px ${F}`; g.fillText(a.name.slice(0, 26), 90, 262);
+  if (a.lat.length) {                                                  // tracé blanc, centré
+    const s = Maps.slim(a); let x0 = 180, x1 = -180, y0 = 90, y1 = -90;
+    s.lat.forEach((la, i) => { y0 = Math.min(y0, la); y1 = Math.max(y1, la); x0 = Math.min(x0, s.lon[i]); x1 = Math.max(x1, s.lon[i]); });
+    const k = Math.cos((y0 + y1) / 2 * Math.PI / 180), bw = (x1 - x0) * k || 1e-6, bh = (y1 - y0) || 1e-6, sc = Math.min(860 / bw, 760 / bh);
+    const ox = (W - bw * sc) / 2, oy = 360 + (800 - bh * sc) / 2;
+    g.beginPath(); s.lat.forEach((la, i) => { const x = ox + (s.lon[i] - x0) * k * sc, y = oy + (y1 - la) * sc; i ? g.lineTo(x, y) : g.moveTo(x, y); });
+    g.strokeStyle = 'rgba(0,0,0,.18)'; g.lineWidth = 22; g.lineJoin = g.lineCap = 'round'; g.stroke();
+    g.strokeStyle = '#fff'; g.lineWidth = 12; g.stroke();
+  }
+  const stats = [['Distance', fKm(m.dist) + ' km'], ['Allure', fPace(paceOf(m.dist, m.moving)) + ' /km'], ['Temps', fDur(m.moving)]];
+  if (m.ascent != null && m.ascent >= 20) stats.push(['Dénivelé', '+' + Math.round(m.ascent) + ' m']);
+  stats.forEach(([k, v], i) => {
+    const y = 1290 + i * 150;
+    g.font = `500 36px ${F}`; g.globalAlpha = 0.8; g.fillText(k, 90, y); g.globalAlpha = 1;
+    g.font = `700 88px ${F}`; g.fillText(v, 90, y + 92);
+  });
+  g.font = `600 32px ${F}`; g.globalAlpha = 0.8; g.fillText('🏃 Analyse Course', 90, H - 80); g.globalAlpha = 1;
+  return new Promise(res => cv.toBlob(res, 'image/png'));
+}
+/* Partager une image : menu de partage du téléphone (iPhone), sinon enregistrement du fichier */
+async function shareImage(name, blob) {
+  const file = new File([blob], name, { type: 'image/png' });
+  if (typeof Mobile !== 'undefined' && navigator.canShare && navigator.canShare({ files: [file] })) {   // appli iPhone seulement
+    try { await navigator.share({ files: [file], title: name }); return; }
+    catch (e) { if (e.name === 'AbortError') return; }
+  }
+  await saveBlob(name, blob);
+}
 
-function viewActivity(id) {
+/* ---------- kilomètres façon « Splits » de Strava : une barre par km, longueur selon la vitesse */
+function splitsCard(m) {
+  const sp = m.splits.filter(s => s.dur > 0 && s.dist > 0);
+  if (sp.length < 2) return '';
+  const v = sp.map(s => s.dist / s.dur), lo = Math.min(...v) * 0.85, hi = Math.max(...v);
+  const w = x => Math.round(30 + 70 * (x - lo) / ((hi - lo) || 1));
+  return `<div class="card tight"><h2 class="pad">Kilomètres</h2><table class="splits">
+    <tr><th>Km</th><th>Allure</th><th class="r">Ajustée</th><th class="r">Dénivelé</th><th class="r">FC</th></tr>
+    ${sp.map((s, i) => `<tr><td>${s.dist === 1000 ? s.km : fNum(s.km, 2)}</td>
+      <td class="sp-cell"><div class="sp-bar" style="width:${w(v[i])}%"><b>${fPace(paceOf(s.dist, s.dur))}</b></div></td>
+      <td class="r muted">${fPace(s.gap)}</td><td class="r">${s.elev != null ? fSigned(s.elev, 0) + ' m' : '–'}</td><td class="r">${s.hr ? Math.round(s.hr) : '–'}</td></tr>`).join('')}
+    </table></div>`;
+}
+/* ---------- meilleurs passages de la sortie, avec médailles (record, 2e, 3e meilleur temps) */
+function effortsCard(a) {
+  const m = a.m, medal = new Map((m.medals || []).map(x => [x.D, x.rank]));
+  return `<div class="card tight"><h2 class="pad">Meilleurs passages dans cette sortie</h2>
+    <table><tr><th>Distance</th><th class="r">Temps</th><th class="r">Allure</th><th class="r">VDOT</th></tr>
+    ${m.efforts.map(e => { const r = medal.get(e.D); return `<tr><td>${r ? MEDAL[r][0] + ' ' : ''}${e.l}${r ? ` <span class="muted small">${MEDAL[r][1].toLowerCase()}</span>` : ''}</td>
+      <td class="r"><b>${fDur(e.dur)}</b></td><td class="r">${fPace(paceOf(e.D, e.dur))}</td><td class="r">${e.D >= 3000 ? fNum(e.vdot, 1) : '–'}</td></tr>`; }).join('')}
+    </table>
+    ${a.isRun ? `<p class="pad"><label class="check"><input type="checkbox" ${a.isRace ? 'checked' : ''} onchange="setRace('${a.id}',this.checked)"> C’était une course ou un test à fond (référence pour les prédictions)</label></p>` : ''}</div>`;
+}
+/* ---------- tours enregistrés par la montre */
+function lapsCard(a) {
+  if (a.laps.length < 2) return '';
+  return `<div class="card tight"><h2 class="pad">Tours (montre)</h2>
+    <table><tr><th>Tour</th><th class="r">Distance</th><th class="r">Temps</th><th class="r">Allure</th><th class="r">FC</th></tr>
+    ${a.laps.map((l, i) => `<tr><td>${i + 1}</td><td class="r">${fKm(l.dist)}</td><td class="r">${fDur(l.dur)}</td><td class="r">${fPace(paceOf(l.dist, l.dur))}</td><td class="r">${l.hr ? Math.round(l.hr) : '–'}</td></tr>`).join('')}
+    </table></div>`;
+}
+
+/* ---------- onglets de la page (façon Strava) : un seul affiché à la fois, mémorisé par sortie */
+const ACT_TABS = [['apercu', 'Aperçu'], ['analyse', 'Analyse'], ['tours', 'Tours et km'], ['segments', 'Segments'], ['comparer', 'Comparer'], ['outils', 'Corriger / exporter']];
+function actTab(a) {
+  const [id, t] = (sessionStorage.getItem('ac-acttab') || '').split('|');
+  return id === a.id && ACT_TABS.some(x => x[0] === t) ? t : 'apercu';
+}
+function setActTab(id, t) { sessionStorage.setItem('ac-acttab', id + '|' + t); route(); }
+
+/* opts.all : tous les onglets à la suite, sans barre d'onglets (pages figées : accès téléphone, carnet PDF — phone.js) */
+function viewActivity(id, opts = {}) {
   const a = findAct(id); if (!a) return '<p>Sortie introuvable. <a href="#/sorties">Retour</a></p>';
   const m = a.m, n = a.t.length, step = Math.max(1, Math.floor(n / 900));
   const xs = [], pace = [], gap = [], hr = [], idx = [];   // idx : indice dans l'activité (survol lié à la carte)
@@ -333,22 +414,15 @@ function viewActivity(id) {
   const tipKm = x => `${fNum(x, 2)} km`;
   const dec = m.decoupling, steady = m.paceCv != null && m.paceCv < 0.08;
   const decTxt = dec == null ? '' : dec < 5 ? 'stable : bonne endurance à cette allure' : dec < 10 ? 'dérive modérée' : 'forte dérive : allure trop élevée pour ta forme actuelle, chaleur ou fatigue';
-  const lapsOk = a.laps.length > 1;
   const w = a.weather;
-  // sommaire : liens vers les sections présentes (ancres, sans changer de page)
-  const sec = [['s-coach', 'Coach', a.isRun], ['s-courbes', 'Courbes', true], ['s-carte', 'Zones FC', m.hasHR],
-    ['s-zones', 'Zones d’allure', a.isRun], ['s-seance', a.isRun && Plan.forAct(a) ? 'Séance prévue' : m.intervals.reps.length ? 'Fractionné' : 'Course', m.intervals.reps.length || m.race || (a.isRun && Plan.forAct(a))],
-    ['s-puissance', 'Puissance', !!m.power], ['s-foulee', 'Foulée', !!m.dyn.cad], ['s-segments', 'Segments', a.isRun && a.lat.length],
-    ['s-details', 'Kilomètres', true], ['s-compare', 'Comparer', a.isRun], ['s-outils', 'Corriger / exporter', true]];
-  const toc = `<nav class="toc" aria-label="Sections">${sec.filter(s => s[2]).map((s, k) => `<a href="javascript:void(0)" class="${k === 0 ? 'on' : ''}" onclick="document.querySelectorAll('.toc a').forEach(x=>x.classList.remove('on'));this.classList.add('on');document.getElementById('${s[0]}').scrollIntoView({behavior:'smooth'})">${s[1]}</a>`).join('')}</nav>`;
-  // ---- en-tête : carte à gauche, titre + gros chiffres à droite (comme les applis de course)
+
+  // ---- 1. en-tête : titre et chiffres clés, puis la carte sur toute la largeur (comme Strava)
   const big = (k, v, u = '') => `<div class="bs"><b>${v}</b><span>${k}${u ? ` <i>${u}</i>` : ''}</span></div>`;
   const small = (k, v) => `<div><span>${k}</span><b>${v}</b></div>`;
-  const header = `<div class="act-head${a.lat.length ? '' : ' nomap'}">
-    ${a.lat.length ? actMap(a) : ''}
-    <div class="act-info card">
+  const header = `<div class="act-info card">
       <div class="muted small">${fDateTime(a.start)}</div>
-      <div class="flex" style="gap:6px"><h1 class="act-title">${esc(a.name)}</h1><button class="link" title="Renommer" onclick="renameAct('${a.id}')">✎</button></div>
+      <div class="flex" style="gap:6px"><h1 class="act-title">${esc(a.name)}</h1><button class="link" title="Renommer" onclick="renameAct('${a.id}')">✎</button>
+        <span class="right"></span><button title="Image story à partager (Instagram, WhatsApp…)" onclick="exportAct('${a.id}','story')">⤴ Partager</button></div>
       <div class="act-tags"><span class="pill" style="border-color:${kindColor(a)}">${esc(a.isRun && m.kind ? m.kind.label : a.sportLabel)}</span>${a.isRace ? '<span class="pill">🏁 course/test</span>' : ''}${w ? `<span class="pill">${fNum(w.temp, 0)} °C${w.hum != null ? ` · ${w.hum} %` : ''}</span>` : ''}${a.shoe && Gear.get(a.shoe) ? `<span class="pill">👟 ${esc(Gear.get(a.shoe).name)}</span>` : ''}</div>
       <div class="big-stats">
         ${big('Distance', fKm(m.dist), 'km')}${big('Allure', fPace(paceOf(m.dist, m.moving)), '/km')}${big('Temps', fDur(m.moving))}
@@ -362,45 +436,31 @@ function viewActivity(id) {
       </div>
       ${medalsLine(a, 6)}
     </div>
-  </div>`;
+    ${a.lat.length ? actMap(a) : ''}`;
+
+  // ---- 2. contenu de chaque onglet
+  const hrCard = m.hasHR ? `<div class="card"><h2>Temps par zone cardiaque</h2>${zoneBar(m.zones)}
+      ${dec != null ? `<p style="margin:16px 0 0"><b>Dérive cardiaque : ${fNum(dec, 1)} %</b> — ${decTxt}.${steady ? '' : ' <span class="muted">(sortie à allure variable : indicateur peu fiable ici)</span>'}</p>
+      <p class="muted small note">Compare le rapport allure ajustée / FC de la 1<sup>re</sup> et de la 2<sup>e</sup> moitié. Sous 5 % sur une sortie régulière, l’endurance à cette allure est acquise.</p>` : ''}</div>` : '';
+  const curves = `<div class="card"><h2>Allure (min/km)</h2>${Charts.lineChart({ xs, invert: true, yFmt: fPace, xFmt: v => v + ' km', tipX: tipKm, h: 200, link: lk, series: [
+      { ys: clip(pace), color: 'var(--s1)', label: 'Allure', fmt: v => fPace(v) + ' /km' },
+      ...(m.hasAlt ? [{ ys: clip(gap), color: 'var(--s2)', label: 'Allure ajustée à la pente', fmt: v => fPace(v) + ' /km', dash: true }] : [])] })}</div>
+    ${m.hasHR ? `<div class="card"><h2>Fréquence cardiaque (bpm)</h2>${Charts.lineChart({ xs, series: [{ ys: hr, color: 'var(--s2)', label: 'FC', fmt: v => Math.round(v) + ' bpm' }], xFmt: v => v + ' km', tipX: tipKm, h: 170, link: lk })}
+      ${m.hrFix ? `<p class="muted small">FC nettoyée : ${m.hrFix.spikes ? `${m.hrFix.spikes} pic(s) du capteur corrigé(s)` : ''}${m.hrFix.spikes && m.hrFix.lockSec ? ', ' : ''}${m.hrFix.lockSec ? `${fDur(m.hrFix.lockSec)} en début de sortie ignorées (capteur accroché à la cadence)` : ''}. <a href="#/profil">Réglage</a></p>` : ''}</div>` : ''}`;
+  const TAB = {
+    apercu: () => `${a.isRun ? aiRunCard(a) : ''}${a.isRun ? Plan.activityCard(a) : ''}${intervalsCard(m)}${raceCard(a)}${a.isRun ? noteCard(a) : ''}`,
+    analyse: () => `${curves}${hrCard}${a.isRun ? paceZonesCard(a) : ''}${powerCard(a)}${strideCard(m)}`,
+    tours: () => `${splitsCard(m)}<div class="grid2">${lapsCard(a) || '<div></div>'}${effortsCard(a)}</div>`,
+    segments: () => a.isRun && a.lat.length ? segmentsCard(a) : '<div class="card"><p class="muted">Pas de segment possible sans GPS.</p></div>',
+    comparer: () => `${a.isRun ? comparablesCard(a) + compareCard(a) : ''}${checkCard(a)}`,
+    outils: () => toolsCard(a, true),
+  };
+  if (opts.all) return `${header}${elevProfile(a, xs, idx)}${['apercu', 'analyse', 'tours', 'comparer'].map(k => TAB[k]()).join('')}`;
+  const tab = actTab(a);
+  const tabs = `<nav class="toc" aria-label="Onglets de la sortie">${ACT_TABS.map(([k, l]) => `<a href="javascript:void(0)" class="${k === tab ? 'on' : ''}" onclick="setActTab('${a.id}','${k}')">${l}</a>`).join('')}</nav>`;
   return `<p class="small"><a href="#/sorties">← Sorties</a></p>
   ${header}
   ${elevProfile(a, xs, idx)}
-  ${toc}
-  ${a.isRun ? `<div id="s-coach"></div>${aiRunCard(a)}` : ''}
-  ${a.isRun ? noteCard(a) : ''}
-  <div id="s-courbes"></div>
-  <div class="card"><h2>Allure (min/km)</h2>${Charts.lineChart({ xs, invert: true, yFmt: fPace, xFmt: v => v + ' km', tipX: tipKm, h: 200, link: lk, series: [
-    { ys: clip(pace), color: 'var(--s1)', label: 'Allure', fmt: v => fPace(v) + ' /km' },
-    ...(m.hasAlt ? [{ ys: clip(gap), color: 'var(--s2)', label: 'Allure ajustée à la pente', fmt: v => fPace(v) + ' /km', dash: true }] : [])] })}</div>
-  ${m.hasHR ? `<div class="card"><h2>Fréquence cardiaque (bpm)</h2>${Charts.lineChart({ xs, series: [{ ys: hr, color: 'var(--s2)', label: 'FC', fmt: v => Math.round(v) + ' bpm' }], xFmt: v => v + ' km', tipX: tipKm, h: 170, link: lk })}
-    ${m.hrFix ? `<p class="muted small">FC nettoyée : ${m.hrFix.spikes ? `${m.hrFix.spikes} pic(s) du capteur corrigé(s)` : ''}${m.hrFix.spikes && m.hrFix.lockSec ? ', ' : ''}${m.hrFix.lockSec ? `${fDur(m.hrFix.lockSec)} en début de sortie ignorées (capteur accroché à la cadence)` : ''}. <a href="#/profil">Réglage</a></p>` : ''}</div>` : ''}
-  <div id="s-carte"></div>
-  <div>
-    ${m.hasHR ? `<div class="card"><h2>Temps par zone cardiaque</h2>${zoneBar(m.zones)}
-      ${dec != null ? `<p style="margin:16px 0 0"><b>Dérive cardiaque : ${fNum(dec, 1)} %</b> — ${decTxt}.${steady ? '' : ' <span class="muted">(sortie à allure variable : indicateur peu fiable ici)</span>'}</p>
-      <p class="muted small note">Compare le rapport allure ajustée / FC de la 1<sup>re</sup> et de la 2<sup>e</sup> moitié. Sous 5 % sur une sortie régulière, l’endurance à cette allure est acquise.</p>` : ''}</div>` : ''}
-  </div>
-  <div id="s-zones"></div>${a.isRun ? paceZonesCard(a) : ''}
-  <div id="s-seance"></div>${a.isRun ? Plan.activityCard(a) : ''}${intervalsCard(m)}${raceCard(a)}
-  <div id="s-puissance"></div>${powerCard(a)}
-  <div id="s-foulee"></div>${strideCard(m)}
-  <div id="s-segments"></div>${a.isRun ? segmentsCard(a) : ''}
-  <div id="s-details"></div>
-  <div class="grid2">
-    <div class="card tight"><h2 class="pad">${lapsOk ? 'Tours (montre)' : 'Kilomètres'}</h2>
-      <table><tr><th>${lapsOk ? 'Tour' : 'Km'}</th><th class="r">Distance</th><th class="r">Temps</th><th class="r">Allure</th>${lapsOk ? '' : '<th class="r">Ajustée</th>'}<th class="r">FC</th>${lapsOk ? '' : '<th class="r">Dénivelé</th>'}</tr>
-      ${lapsOk ? a.laps.map((l, i) => `<tr><td>${i + 1}</td><td class="r">${fKm(l.dist)}</td><td class="r">${fDur(l.dur)}</td><td class="r">${fPace(paceOf(l.dist, l.dur))}</td><td class="r">${l.hr ? Math.round(l.hr) : '–'}</td></tr>`).join('')
-        : m.splits.map(s => `<tr><td>${s.dist === 1000 ? s.km : fNum(s.km, 2)}</td><td class="r">${fKm(s.dist)}</td><td class="r">${fDur(s.dur)}</td><td class="r"><b>${fPace(paceOf(s.dist, s.dur))}</b></td><td class="r">${fPace(s.gap)}</td><td class="r">${s.hr ? Math.round(s.hr) : '–'}</td><td class="r">${s.elev != null ? fSigned(s.elev, 0) + ' m' : '–'}</td></tr>`).join('')}
-      </table></div>
-    <div class="card tight"><h2 class="pad">Meilleurs passages dans cette sortie</h2>
-      <table><tr><th>Distance</th><th class="r">Temps</th><th class="r">Allure</th><th class="r">VDOT</th></tr>
-      ${m.efforts.map(e => `<tr><td>${e.l}</td><td class="r">${fDur(e.dur)}</td><td class="r">${fPace(paceOf(e.D, e.dur))}</td><td class="r">${e.D >= 3000 ? fNum(e.vdot, 1) : '–'}</td></tr>`).join('')}
-      </table>
-      ${a.isRun ? `<p class="pad"><label class="check"><input type="checkbox" ${a.isRace ? 'checked' : ''} onchange="setRace('${a.id}',this.checked)"> C’était une course ou un test à fond (référence pour les prédictions)</label></p>` : ''}
-    </div>
-  </div>
-  ${checkCard(a)}
-  <div id="s-compare"></div>${a.isRun ? comparablesCard(a) : ''}${a.isRun ? compareCard(a) : ''}
-  <div id="s-outils"></div>${toolsCard(a)}`;
+  ${tabs}
+  <div class="act-tab">${TAB[tab]()}</div>`;
 }

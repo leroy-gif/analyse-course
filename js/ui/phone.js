@@ -25,7 +25,7 @@ const PhoneAccess = (() => {
     const views = { accueil: viewDashboard, calendrier: viewCalendar, sorties: viewList, progression: viewProgress, stats: viewStats, predictions: viewPredict, coach: viewCoachPhone };
     const pages = {};
     for (const [k, f] of Object.entries(views)) { try { Charts.reset(); Maps.reset(); pages[k] = relink(f()); } catch (e) { pages[k] = `<p>Erreur : ${esc(e.message)}</p>`; } }
-    for (const a of runs.slice(0, 40)) { try { Charts.reset(); Maps.reset(); pages['sortie-' + a.id] = relink(viewActivity(a.id)); } catch (e) { /* page ignorée */ } }
+    for (const a of runs.slice(0, 40)) { try { Charts.reset(); Maps.reset(); pages['sortie-' + a.id] = relink(viewActivity(a.id, { all: true })); } catch (e) { /* page ignorée */ } }
     Charts.reset(); Maps.reset();
     if (location.hash !== keep) location.hash = keep;
     return pages;

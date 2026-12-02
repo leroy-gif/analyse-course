@@ -1,6 +1,6 @@
 /* =============================================================================
-   VUE — Statistiques : ton année en course, totaux, séries, trophées,
-   carte de chaleur
+   VUE — Statistiques : ton année en course, totaux, séries, trophées
+   + carte de chaleur (page à part, groupe « Cartes »)
    ============================================================================= */
 'use strict';
 const MONTHS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
@@ -12,9 +12,6 @@ function viewStats() {
   const r = C.yearRecap(runs, Y) || C.yearRecap(runs, years[0]);
   const st = C.streaks(runs), ach = C.achievements(runs), totals = C.periodTotals(runs, 'year');
   const cmp = (v, p, unit = '', d = 0) => p ? `<span class="${v >= p ? 'ok' : 'muted'}">${v >= p ? '+' : ''}${fNum(v - p, d)}${unit} vs ${r.year - 1}</span>` : '';
-  const yearRuns = runs.filter(a => new Date(a.start).getFullYear() === r.year);
-  const heatAll = sessionStorage.getItem('ac-heat') === 'all';
-  const heat = Maps.heatTracks(heatAll ? runs : yearRuns);
   return `<div class="flex"><h1>Statistiques</h1><span class="right"></span>
       <select style="width:auto" onchange="sessionStorage.setItem('ac-year',this.value);route()">${years.map(y => `<option ${y === r.year ? 'selected' : ''}>${y}</option>`).join('')}</select></div>
     <p class="sub">Ton année ${r.year} en course.</p>
@@ -42,9 +39,20 @@ function viewStats() {
     </div>
     ${reportPicker()}
     <div class="card"><h2>Trophées <span class="muted small normal">${ach.filter(x => x.got).length} / ${ach.length}</span></h2>
-      <div class="trophies">${ach.map(x => `<div class="trophy${x.got ? '' : ' locked'}"${x.a && x.a.id ? ` onclick="location.hash='#/sortie/${x.a.id}'"` : ''}><span>${x.icon}</span><div><b>${esc(x.title)}</b><br><span class="muted small">${x.got ? (x.date ? fDate(x.date, { day: 'numeric', month: 'short', year: 'numeric' }) : '') : esc(x.detail)}</span></div></div>`).join('')}</div></div>
-    <div class="card"><div class="flex"><h2 style="margin:0">Carte de chaleur</h2><span class="right"></span>
-        <button class="${heatAll ? '' : 'primary'}" onclick="sessionStorage.removeItem('ac-heat');route()">${r.year}</button><button class="${heatAll ? 'primary' : ''}" onclick="sessionStorage.setItem('ac-heat','all');route()">Tout</button></div>
-      <p class="muted small">${heat.count || 0} sortie(s) autour de ta zone principale. Plus un chemin est lumineux, plus tu y passes souvent.${P.mapStyle === 'off' ? ' Active le fond de carte dans Profil pour voir les rues.' : ''}</p>
-      ${heat.tracks.length ? Maps.view({ tracks: heat.tracks, heat: true, h: 460, bounds: heat.bounds }) : '<p class="muted">Pas de sortie avec GPS.</p>'}</div>`;
+      ${trophiesGrid(ach)}</div>`;
+}
+const trophiesGrid = ach => `<div class="trophies">${ach.map(x => `<div class="trophy${x.got ? '' : ' locked'}"${x.a && x.a.id ? ` onclick="location.hash='#/sortie/${x.a.id}'"` : ''}><span>${x.icon}</span><div><b>${esc(x.title)}</b><br><span class="muted small">${x.got ? (x.date ? fDate(x.date, { day: 'numeric', month: 'short', year: 'numeric' }) : '') : esc(x.detail)}</span></div></div>`).join('')}</div>`;
+
+/* ------------------------------------------------------------- carte de chaleur (groupe Cartes) */
+function viewHeat() {
+  if (!runs.length) return emptyState();
+  const years = [...new Set(runs.map(a => new Date(a.start).getFullYear()))].sort((x, y) => y - x);
+  const PERIODS = [['90', '90 jours'], ...years.slice(0, 3).map(y => [String(y), String(y)]), ['all', 'Tout']];
+  const k = PERIODS.some(p => p[0] === sessionStorage.getItem('ac-heat')) ? sessionStorage.getItem('ac-heat') : 'all';
+  const list = k === 'all' ? runs : k === '90' ? runs.filter(a => a.start > Date.now() - 90 * C.DAY) : runs.filter(a => String(new Date(a.start).getFullYear()) === k);
+  const heat = Maps.heatTracks(list);
+  return `<div class="flex"><h1>Carte de chaleur</h1><span class="right"></span>
+      <span class="range">${PERIODS.map(([v, l]) => `<button class="${v === k ? 'primary' : ''}" onclick="sessionStorage.setItem('ac-heat','${v}');route()">${l}</button>`).join('')}</span></div>
+    <p class="sub">${heat.count || 0} sortie(s) autour de ta zone principale. Plus un chemin est lumineux, plus tu y passes souvent.${P.mapStyle === 'off' ? ' Active le fond de carte dans Profil et réglages pour voir les rues.' : ''}</p>
+    <div class="card tight">${heat.tracks.length ? Maps.view({ tracks: heat.tracks, heat: true, h: 620, bounds: heat.bounds }) : '<p class="muted pad">Pas de sortie avec GPS sur cette période.</p>'}</div>`;
 }

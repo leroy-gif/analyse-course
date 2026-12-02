@@ -59,7 +59,8 @@ function weekCard() {
   const time = C.sum(days.flatMap(x => x.rs).map(a => a.m.moving)), up = C.sum(days.flatMap(x => x.rs).map(a => a.m.ascent || 0));
   const st = C.streaks(runs);
   return `<div class="card side"><h2>Cette semaine</h2>
-    <div class="week-stats"><div><b>${fNum(tot, 1)}</b><span>km</span></div><div><b>${fDurHM(time)}</b><span>temps</span></div><div><b>${Math.round(up)}</b><span>m D+</span></div></div>
+    <div class="week-stats"><div><b>${fNum(tot, 1)}</b><span>km${P.volGoals && P.volGoals.week ? ` / ${P.volGoals.week}` : ''}</span></div><div><b>${fDurHM(time)}</b><span>temps</span></div><div><b>${Math.round(up)}</b><span>m D+</span></div></div>
+    ${P.volGoals && P.volGoals.week ? `<div class="gauge" style="margin:-4px 0 12px" title="objectif de la semaine"><div style="width:${Math.min(100, tot / P.volGoals.week * 100)}%;background:${tot >= P.volGoals.week ? 'var(--goodfill)' : 'var(--accent)'}"></div></div>` : ''}
     <div class="week-bars">${days.map((x, k) => `<div class="wb${C.dayKey(Date.now()) === x.d ? ' today' : ''}" data-tip="${esc(`<b>${fDate(x.d, { weekday: 'long', day: 'numeric' })}</b><br>${km[k] ? fNum(km[k], 1) + ' km' : 'repos'}`)}">
       <i style="height:${km[k] ? Math.max(8, km[k] / max * 100) : 0}%;background:${x.rs[0] ? kindColor(x.rs[0]) : 'var(--grid)'}"></i><span>${'LMMJVSD'[k]}</span></div>`).join('')}</div>
     ${st.currentWeeks >= 2 ? `<p class="small" style="margin:8px 0 0">🔥 <b>${st.currentWeeks} semaines</b> d’affilée avec au moins une sortie</p>` : ''}</div>`;
@@ -69,6 +70,27 @@ function medalsLine(a, max = 4) {
   const md = (a.m.medals || []).sort((x, y) => x.rank - y.rank || y.D - x.D);
   if (!md.length) return '';
   return `<div class="medals">${md.slice(0, max).map(x => `<span class="medal r${x.rank}" title="${MEDAL[x.rank][1]} sur ${x.l}">${MEDAL[x.rank][0]} ${x.l} <b>${fDur(x.dur)}</b></span>`).join('')}${md.length > max ? `<span class="muted small">+${md.length - max}</span>` : ''}</div>`;
+}
+/* Badges d'une sortie : séance du plan (et son respect), chaussures */
+function feedBadges(a) {
+  const b = [], p = a.isRun ? Plan.forAct(a) : null;
+  if (p) {
+    const c = Plan.matches().cmp.get(p.id), sc = c ? c.score : null;
+    b.push(`<span class="badge ${sc == null || sc >= 80 ? 'ok' : 'warn'}" title="Séance prévue dans ton plan">${sc == null || sc >= 80 ? '✓' : '≈'} ${esc(p.w.name)}${sc != null ? ` · ${sc} %` : ''}</span>`);
+  }
+  const s = a.shoe && Gear.get(a.shoe);
+  if (s) b.push(`<span class="badge">👟 ${esc(s.name)}</span>`);
+  return b.length ? `<div class="badges">${b.join('')}</div>` : '';
+}
+/* Prochaine séance du plan (colonne de droite) */
+function nextSessionCard() {
+  const today = isoDate(Date.now()), M = Plan.matches();
+  const p = Plan.all().find(x => x.date >= today && !M.act.get(x.id));
+  if (!p) return '';
+  const s = C.workoutSummary(p.w, M.o), when = p.date === today ? 'Aujourd’hui' : fDate(Date.parse(p.date + 'T12:00'), { weekday: 'long', day: 'numeric', month: 'short' });
+  return `<div class="card side click-card" onclick="location.hash='#/plan'"><h2>Prochaine séance</h2>
+    <div class="muted small">${when}</div><div class="hero-title">${esc(p.w.name)}</div>
+    <div class="small">≈ ${fDurHM(s.dur)} · ${fNum(s.dist / 1000, 1)} km${p.garmin && !p.garmin.stale ? ' · ⌚ sur la montre' : ''}</div></div>`;
 }
 /* Une carte du fil d'activités */
 function feedCard(a) {
@@ -83,11 +105,33 @@ function feedCard(a) {
       ${stat('Distance', fKm(m.dist, 2) + ' km')}${stat('Allure', fPace(paceOf(m.dist, m.moving)) + ' /km')}${stat('Temps', fDur(m.moving))}
       ${m.ascent != null && m.ascent >= 30 ? stat('Dénivelé', '+' + Math.round(m.ascent) + ' m') : ''}${m.avgHr ? stat('FC moy.', Math.round(m.avgHr) + ' bpm') : ''}
     </div>
-    ${medalsLine(a)}
+    ${medalsLine(a)}${feedBadges(a)}
     ${a.lat.length ? `<div class="fc-map">${Maps.view({ tracks: [Maps.slim(a)], h: 220, still: true })}</div>` : ''}
     ${excerpt ? `<p class="small ai-excerpt">🤖 ${esc(excerpt)}</p>` : ''}
     ${a.note && (a.note.rpe || a.note.comment) ? `<p class="small muted" style="margin:6px 0 0">${a.note.rpe ? `Effort ressenti ${a.note.rpe}/10` : ''}${a.note.comment ? ` · « ${esc(a.note.comment)} »` : ''}</p>` : ''}
   </article>`;
+}
+
+/* ---------------------------------------------------- forme et fraîcheur (façon Strava « Fitness & Freshness »)
+   Forme = charge moyenne sur 42 jours (CTL), fatigue = sur 7 jours (ATL), fraîcheur = forme − fatigue (TSB).
+   Sous la courbe : l'effort de chaque jour. */
+const FRESH = tsb => tsb > 5 ? ['Reposé', 'ok'] : tsb > -10 ? ['Équilibré', ''] : tsb > -30 ? ['En charge : bloc productif', 'warn'] : ['Surcharge : risque de fatigue', 'bad'];
+function fitnessCard(ls) {
+  if (!ls.length) return '';
+  const now = ls[ls.length - 1], ago = ls[Math.max(0, ls.length - 29)], tsb = now.ctl - now.atl, [state, cls] = FRESH(tsb);
+  const xs = ls.map(d => d.day);
+  return `<div class="card"><h2>Forme, fatigue et fraîcheur</h2>
+    <div class="you-tiles fit-tiles">
+      <div><b style="color:var(--s1)">${fNum(now.ctl, 0)}</b><span>Forme <i class="${now.ctl >= ago.ctl ? 'ok' : 'muted'}">${fSigned(now.ctl - ago.ctl, 0)} en 4 sem.</i></span></div>
+      <div><b style="color:var(--s5)">${fNum(now.atl, 0)}</b><span>Fatigue (7 j)</span></div>
+      <div><b style="color:var(--s4)">${fSigned(tsb, 0)}</b><span>Fraîcheur</span></div>
+      <div><b class="${cls}" style="font-size:16px">${state}</b><span>aujourd’hui</span></div></div>
+    ${Charts.lineChart({ xs, zero: true, xFmt: fShort, tipX: x => fDate(x), h: 210, series: [
+      { ys: ls.map(d => d.ctl), color: 'var(--s1)', label: 'Forme (42 j)', fmt: v => fNum(v, 0), area: true },
+      { ys: ls.map(d => d.atl), color: 'var(--s5)', label: 'Fatigue (7 j)', fmt: v => fNum(v, 0) },
+      { ys: ls.map(d => d.ctl - d.atl), color: 'var(--s4)', label: 'Fraîcheur', fmt: v => fSigned(v, 0), dash: true }] })}
+    ${Charts.lineChart({ xs, xFmt: fShort, tipX: x => fDate(x), h: 90, series: [{ ys: ls.map(d => d.load), color: 'var(--s2)', label: 'Effort du jour', fmt: v => v ? Math.round(v) : 'repos', area: true }] })}
+    <p class="muted small note">Effort = charge TRIMP (fréquence cardiaque, ou allure sans FC). Fraîcheur positive = reposé ; entre −10 et −30 = bloc d’entraînement normal ; plus bas = attention à la fatigue.</p></div>`;
 }
 
 /* ---------------------------------------------------- graphiques (Progression) */
@@ -103,12 +147,7 @@ function trainingChartsCard() {
     ${Charts.barChart({ labels: weeks.map(w => fShort(w.s)), values: weeks.map(w => w.km), fadeLast: true, color: 'var(--accent)',
       tips: weeks.map(w => `<b>Semaine du ${fDate(w.s, { day: 'numeric', month: 'long' })}</b><br>${fNum(w.km, 1)} km · ${w.n} sortie(s) · ${fDurHM(w.time)}`) })}
     <p class="muted small note">La dernière barre (atténuée) est la semaine en cours.</p></div>
-  <div class="card"><h2>Forme, fatigue et fraîcheur</h2>
-    ${Charts.lineChart({ xs: ls.map(d => d.day), zero: true, xFmt: fShort, tipX: x => fDate(x), series: [
-      { ys: ls.map(d => d.ctl), color: 'var(--s1)', label: 'Forme (CTL, 42 j)', fmt: v => fNum(v, 0) },
-      { ys: ls.map(d => d.atl), color: 'var(--s2)', label: 'Fatigue (ATL, 7 j)', fmt: v => fNum(v, 0) },
-      { ys: ls.map(d => d.ctl - d.atl), color: 'var(--s3)', label: 'Fraîcheur (TSB)', fmt: v => fNum(v, 0) }] })}
-    <p class="muted small note">Charge = TRIMP (fréquence cardiaque, ou allure si pas de FC). Fraîcheur positive = reposé ; entre -10 et -30 = bloc d’entraînement normal.</p></div>
+  ${fitnessCard(ls)}
   <div class="card tight"><h2 class="pad">Records ${rk === 'all' ? '' : `<span class="muted small normal">— ${RANGES[rk][0]}</span>`}</h2>
     <table><tr><th>Distance</th><th class="r">Temps</th><th class="r">Allure</th><th>Date</th><th>Sortie</th></tr>
     ${recs.map(r => `<tr class="click" onclick="location.hash='#/sortie/${r.a.id}'"><td>${r.l}</td><td class="r"><b>${fDur(r.dur)}</b></td><td class="r">${fPace(r.pace)} /km</td><td>${fDate(r.a.start)}</td><td>${esc(r.a.name)}</td></tr>`).join('')}
@@ -133,6 +172,7 @@ function viewDashboard() {
     </section>
     <aside class="widgets">
       ${readinessCard(rd)}
+      ${nextSessionCard()}
       ${weekCard()}
       <div class="card side"><h2>Niveau et prédictions</h2>
         <div class="pred-mini"><div><span>Niveau (VDOT)</span><b>${fNum(F.synth, 1)}</b></div><div><span>5 km</span><b>${fDur(pr[0].synth)}</b></div>

@@ -18,20 +18,24 @@
 <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
-<!-- Menu latéral (en haut sur écran étroit) -->
+<!-- Barre du haut (PC) : logo · 6 groupes de pages · synchro Garmin + menu « Importer ».
+     Sur l'iPhone, la même barre devient les onglets du bas (mobile/mobile.css). -->
 <aside id="side">
   <div class="brand"><span class="logo">🏃</span><span>Analyse Course</span></div>
   <nav id="nav"></nav>
   <div class="side-actions">
     <button class="primary" id="btnGarmin" hidden onclick="garminButton()">Connecter Garmin</button>
-    <button id="btnUsb" hidden onclick="usbSync()" title="Importer les nouvelles activités de la montre branchée en USB (sans compte Garmin)">⌁ Montre USB</button>
-    <button id="btnImport" title="Fichiers .fit, .gpx, .tcx, .zip, .gz">⤓ Importer des fichiers</button>
-    <button id="btnFolder" title="Importer tout un dossier (ex. GARMIN/Activity de la montre)">🗀 Importer un dossier</button>
+    <details class="menu"><summary>Importer ▾</summary>
+      <div class="menu-list">
+        <button id="btnUsb" hidden onclick="usbSync()" title="Importer les nouvelles activités de la montre branchée en USB (sans compte Garmin)">⌁ Montre USB</button>
+        <button id="btnImport" title="Fichiers .fit, .gpx, .tcx, .zip, .gz">⤓ Fichiers…</button>
+        <button id="btnFolder" title="Importer tout un dossier (ex. GARMIN/Activity de la montre)">🗀 Tout un dossier…</button>
+      </div></details>
   </div>
   <input type="file" id="fileIn" multiple accept=".fit,.gpx,.tcx,.gz,.zip" hidden>
   <input type="file" id="dirIn" webkitdirectory multiple hidden>
 </aside>
-<main id="app"><div class="loading"><div class="spinner"></div><p class="muted">Chargement et analyse des sorties…</p></div></main>
+<main id="app"><div class="skel" aria-label="Chargement et analyse des sorties…"><div class="sk sk-h"></div><div class="sk sk-s"></div><div class="sk sk-card"></div><div class="sk sk-card"></div></div></main>
 <div id="tip"></div>
 
 <!-- 1. Cœur de calcul (sans interface, testé par tests/test_core.js) -->
@@ -78,13 +82,14 @@
 <script src="js/ui/views/progress.js"></script>
 <script src="js/ui/views/segments.js"></script>
 <script src="js/ui/views/stats.js"></script>
+<script src="js/ui/views/you.js"></script>
 <script src="js/ui/views/predict.js"></script>
 <script src="js/ui/views/plan.js"></script>
 <script src="js/ui/views/parcours.js"></script>
 <script src="js/ui/views/coach.js"></script>
 <script src="js/ui/views/profile.js"></script>
 <!-- 5. Démarrage -->
-<script>window.MOBILE_VERSION = "1063ea000d";</script>
+<script>window.MOBILE_VERSION = "b84fd07d33";</script>
 <script src="mobile.js"></script>
 <script src="js/ui/router.js"></script>
 </body>

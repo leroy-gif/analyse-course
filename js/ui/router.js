@@ -13,26 +13,48 @@ const ICON = {
   target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
   chat: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>',
   user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  map: '<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/>',
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1"/>',
   plan: '<rect x="4" y="4" width="16" height="17" rx="2"/><path d="M9 4V2.5h6V4"/><path d="M8 11l2 2 4-4M8 17h8"/>',
   route: '<circle cx="6" cy="18" r="2.2"/><circle cx="18" cy="6" r="2.2"/><path d="M8 18h6a3.5 3.5 0 0 0 0-7h-4a3.5 3.5 0 0 1 0-7h6"/>',
 };
+/* Toutes les pages : [adresse, titre, vue, icône] (l'appli iPhone s'en sert aussi, mobile/mobile.js) */
 const ROUTES = [
   ['#/', 'Accueil', () => viewDashboard(), 'home'],
   ['#/calendrier', 'Calendrier', () => viewCalendar(), 'cal'],
   ['#/plan', 'Plan', () => viewPlan(), 'plan'],
+  ['#/progression', 'Forme et progrès', () => viewProgress(), 'trend'],
   ['#/sorties', 'Sorties', () => viewList(), 'list'],
-  ['#/progression', 'Progression', () => viewProgress(), 'trend'],
+  ['#/parcours', 'Parcours', () => viewParcours(), 'route'],
   ['#/segments', 'Segments', () => viewSegments(), 'flag'],
+  ['#/chaleur', 'Carte de chaleur', () => viewHeat(), 'map'],
+  ['#/toi', 'Mon profil', () => viewYou(), 'user'],
   ['#/stats', 'Statistiques', () => viewStats(), 'bars'],
   ['#/predictions', 'Prédictions', () => viewPredict(), 'target'],
-  ['#/parcours', 'Parcours', () => viewParcours(), 'route'],
+  ['#/profil', 'Profil et réglages', () => viewProfile(), 'gear'],
   ['#/coach', 'Coach IA', () => viewCoach(), 'chat'],
-  ['#/profil', 'Profil et réglages', () => viewProfile(), 'user'],
 ];
+/* Menu du PC : 6 groupes (comme Strava), chaque groupe = des sous-onglets en haut de la page */
+const GROUPS = [
+  ['Accueil', 'home', ['#/']],
+  ['Entraînement', 'cal', ['#/calendrier', '#/plan', '#/progression']],
+  ['Sorties', 'list', ['#/sorties']],
+  ['Cartes', 'route', ['#/parcours', '#/segments', '#/chaleur']],
+  ['Toi', 'user', ['#/toi', '#/stats', '#/predictions', '#/profil']],
+  ['Coach', 'chat', ['#/coach']],
+];
+const pageKey = h => h.startsWith('#/sortie/') ? '#/sorties' : ROUTES.some(r => r[0] === h) ? h : '#/';
+const groupOf = h => GROUPS.find(g => g[2].includes(pageKey(h))) || GROUPS[0];
+/* Sous-onglets du groupe de la page (PC seulement : l'iPhone a sa barre d'onglets) */
+function subnav(h) {
+  const g = groupOf(h), key = pageKey(h);
+  if (g[2].length < 2 || typeof Mobile !== 'undefined') return '';
+  return `<nav class="subnav">${g[2].map(r => `<a href="${r}" class="${r === key ? 'on' : ''}">${ROUTES.find(x => x[0] === r)[1]}</a>`).join('')}</nav>`;
+}
 function route() {
   const h = location.hash || '#/';
-  const navKey = h.startsWith('#/sortie/') ? '#/sorties' : h;
-  document.querySelectorAll('#nav a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === navKey));
+  const g = groupOf(h);
+  document.querySelectorAll('#nav a[data-g]').forEach(a => a.classList.toggle('on', a.dataset.g === g[0]));
   Charts.reset(); Maps.reset(); Charts.link.clear();
   $('#tip').style.display = 'none';            // info-bulle de la page précédente
   let html;
@@ -40,11 +62,15 @@ function route() {
     if (h.startsWith('#/sortie/')) html = viewActivity(decodeURIComponent(h.slice(9)));
     else html = (ROUTES.find(r => r[0] === h) || ROUTES[0])[2]();
   } catch (e) { console.error(e); html = `<div class="card"><b>Erreur d’affichage :</b> ${esc(e.message)}</div>`; }
-  $('#app').innerHTML = html;
+  const app = $('#app');
+  app.innerHTML = (h.startsWith('#/sortie/') ? '' : subnav(h)) + html;
+  app.classList.remove('appear'); void app.offsetWidth; app.classList.add('appear');   // petit fondu à chaque page
   Charts.bindCharts(); Maps.bind();
 }
 async function start() {
-  $('#nav').innerHTML = ROUTES.map(r => `<a href="${r[0]}" title="${r[1]}"><svg viewBox="0 0 24 24">${ICON[r[3]]}</svg><span>${r[1]}</span></a>`).join('');
+  $('#nav').innerHTML = GROUPS.map(g => `<a href="${g[2][0]}" data-g="${g[0]}" title="${g[0]}"><svg viewBox="0 0 24 24">${ICON[g[1]]}</svg><span>${g[0]}</span></a>`).join('');
+  // menu « Importer ▾ » : se referme après un choix ou un clic ailleurs
+  addEventListener('click', e => { for (const d of document.querySelectorAll('details.menu[open]')) if (!d.contains(e.target) || e.target.closest('button')) d.open = false; });
   addEventListener('hashchange', () => { route(); scrollTo(0, 0); });
   initImport();
   try { acts = await Store.all(); } catch (e) { acts = []; toast(`<h3>Stockage indisponible</h3><p>${esc(e.message)}</p>`, 0); }

@@ -212,7 +212,7 @@ const Mobile = (() => {
   }
 
   /* ------------------------------------------------------------ 6. pages propres à l'iPhone */
-  const PLUS = [['#/plan', 'Plan d’entraînement', 'plan'], ['#/parcours', 'Parcours', 'route'], ['#/calendrier', 'Calendrier', 'cal'], ['#/stats', 'Statistiques', 'bars'], ['#/segments', 'Segments', 'flag'], ['#/coach', 'Bilans du coach', 'chat'], ['#/profil', 'Données et réglages', 'user'], ['#/installer', 'Installer l’appli', 'home']];
+  const PLUS = [['#/toi', 'Mon profil', 'user'], ['#/plan', 'Plan d’entraînement', 'plan'], ['#/calendrier', 'Calendrier', 'cal'], ['#/parcours', 'Parcours', 'route'], ['#/chaleur', 'Carte de chaleur', 'map'], ['#/stats', 'Statistiques', 'bars'], ['#/segments', 'Segments', 'flag'], ['#/coach', 'Bilans du coach', 'chat'], ['#/profil', 'Données et réglages', 'user'], ['#/installer', 'Installer l’appli', 'home']];
   const TABS = [['#/', 'Accueil', 'home'], ['#/sorties', 'Sorties', 'list'], ['#/progression', 'Progrès', 'trend'], ['#/predictions', 'Prédictions', 'target'], ['#/plus', 'Plus', 'more']];
   function viewPlus() {
     return `<h1>Plus</h1><div class="card m-menu">${PLUS.map(([h, l, i]) => `<a href="${h}"><svg viewBox="0 0 24 24">${ICON[i]}</svg><span>${l}</span><span class="right muted">›</span></a>`).join('')}</div>`;

@@ -256,11 +256,9 @@ h1{letter-spacing:-.3px}
 .wb.today span{color:var(--accent);font-weight:700}
 .pred-mini{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .pred-mini div{display:flex;flex-direction:column}.pred-mini span{font-size:12px;color:var(--muted)}.pred-mini b{font-size:19px;font-weight:650}
-/* page d'une sortie : en-tête carte + chiffres */
-.act-head{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px;margin-bottom:14px}
-.act-head.nomap{grid-template-columns:1fr}
+/* page d'une sortie : carte (voir aussi « C. page d'une sortie » plus bas) */
 .act-map{position:relative}
-.act-map .map{height:100%!important;min-height:340px;border-radius:14px}
+.act-map .map{border-radius:14px}
 .map canvas.ov{pointer-events:none}
 /* barre du tracé (couleur selon allure / FC / pente, bornes km) */
 .trackbar{position:absolute;left:8px;bottom:22px;z-index:3;display:flex;flex-wrap:wrap;align-items:center;gap:4px;max-width:calc(100% - 16px);
@@ -283,7 +281,6 @@ h1{letter-spacing:-.3px}
 .more-stats div{display:flex;justify-content:space-between;border-bottom:1px dashed var(--grid);padding:2px 0}
 .more-stats span{color:var(--ink2)}
 .act-info .medals{margin-left:0;margin-top:10px}
-@media(max-width:1000px){.act-head{grid-template-columns:1fr}.act-map .map{min-height:260px;height:260px!important}}
 /* onglets de section (style souligné) */
 .toc{gap:0;padding:0;border-bottom:1px solid var(--border);margin:0 0 16px}
 .toc a{border:0;border-radius:0;background:none;padding:10px 12px;font-size:14px;border-bottom:2px solid transparent;margin-bottom:-1px}
@@ -328,3 +325,73 @@ input.ed-n{width:64px;text-align:center}
 .loops{display:flex;flex-direction:column;gap:6px;margin-top:8px}
 button.loop{display:flex;gap:8px;align-items:center;text-align:left;width:100%}
 .spinner.sm{width:14px;height:14px;border-width:2px;display:inline-block;vertical-align:middle}
+/* ===================================================================== INTERFACE FAÇON STRAVA
+   A. Barre du haut (PC) : logo · groupes · actions ; sous-onglets du groupe en haut de page
+   D. Finitions : fondu entre pages, squelette de chargement, chiffres alignés
+   (sur l'iPhone, body.mobile : barre d'onglets en bas, voir mobile/mobile.css) */
+body:not(.mobile){display:block}
+body:not(.mobile) #side{position:sticky;top:0;z-index:20;height:58px;flex-direction:row;align-items:center;gap:22px;padding:0 24px;
+  border-right:0;border-bottom:1px solid var(--border);background:color-mix(in srgb,var(--card) 94%,transparent);backdrop-filter:blur(10px);overflow:visible}
+body:not(.mobile) .brand{padding:0;font-size:16px}
+body:not(.mobile) .brand .logo{width:30px;height:30px}
+body:not(.mobile) #nav{flex-direction:row;gap:0;height:100%;align-self:stretch}
+body:not(.mobile) #nav a{height:100%;padding:0 14px;border-radius:0;border-bottom:3px solid transparent;margin-bottom:-1px;font-weight:500}
+body:not(.mobile) #nav a.on{background:none;border-bottom-color:var(--accent);color:var(--ink)}
+body:not(.mobile) #nav a:hover{background:color-mix(in srgb,var(--border) 45%,transparent)}
+body:not(.mobile) .side-actions{margin:0 0 0 auto;flex-direction:row;align-items:center;border:0;padding:0}
+@media(max-width:1100px){body:not(.mobile) #nav a span{display:none}body:not(.mobile) #nav a{padding:0 12px}body:not(.mobile) .brand span:last-child{display:none}}
+html{scroll-padding-top:120px}
+/* menu « Importer ▾ » */
+details.menu{position:relative}
+details.menu>summary{list-style:none;cursor:pointer;padding:7px 14px;border:1px solid var(--border);border-radius:8px;background:var(--card);font-size:14px;user-select:none}
+details.menu>summary::-webkit-details-marker{display:none}
+details.menu[open]>summary{border-color:var(--accent)}
+.menu-list{position:absolute;right:0;top:calc(100% + 6px);z-index:30;display:flex;flex-direction:column;min-width:210px;padding:6px;
+  background:var(--card);border:1px solid var(--border);border-radius:10px;box-shadow:0 8px 28px rgba(0,0,0,.16)}
+.menu-list button{border:0;text-align:left;padding:8px 10px;border-radius:7px;background:none}
+.menu-list button:hover:not(:disabled){background:var(--surface)}
+/* sous-onglets du groupe */
+.subnav{display:flex;gap:4px;flex-wrap:wrap;margin:-8px 0 18px;padding-bottom:10px;border-bottom:1px solid var(--border)}
+.subnav a{padding:6px 14px;border-radius:99px;text-decoration:none;color:var(--ink2);font-size:14px;font-weight:500}
+.subnav a:hover{background:var(--surface);color:var(--ink)}
+.subnav a.on{background:var(--ink);color:var(--card)}
+/* fondu entre pages */
+#app.appear>*{animation:appear .22s ease both}
+@keyframes appear{from{opacity:.4;transform:translateY(5px)}}   /* jamais invisible, même si l'animation est suspendue */
+@media(prefers-reduced-motion:reduce){#app.appear>*{animation:none}}
+/* squelette de chargement */
+.skel{display:flex;flex-direction:column;gap:14px}
+.sk{border-radius:12px;background:linear-gradient(90deg,var(--grid) 0%,var(--surface) 50%,var(--grid) 100%);background-size:200% 100%;animation:shimmer 1.2s linear infinite}
+.sk-h{height:30px;width:260px}.sk-s{height:16px;width:420px;max-width:80%}.sk-card{height:190px}
+@keyframes shimmer{to{background-position:-200% 0}}
+/* chiffres : alignés et un peu resserrés partout */
+.tile .v,.bs b,.fc-stats b,.week-stats b,.pred-mini b,.big-km b,.you-tiles b{font-variant-numeric:tabular-nums;letter-spacing:-.4px}
+.card{transition:border-color .15s,box-shadow .15s}/* E. page « Mon profil » */
+.you-head{display:flex;gap:18px;align-items:center}
+.you-head h1{margin:0 0 4px}
+.avatar{width:72px;height:72px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:28px;font-weight:700;color:#fff;background:var(--accent)}
+.you-tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.you-tiles div{display:flex;flex-direction:column}
+.you-tiles b{font-size:24px;font-weight:700}
+.you-tiles span{font-size:12.5px;color:var(--muted)}
+@media(max-width:600px){.you-tiles{grid-template-columns:repeat(2,1fr)}}/* B. fil d'activités : badges (séance du plan, chaussures) */
+.badges{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 8px 52px}
+.badge{font-size:12.5px;padding:2px 9px;border-radius:99px;border:1px solid var(--border);background:var(--surface);color:var(--ink2)}
+.badge.ok{color:var(--good);border-color:color-mix(in srgb,var(--goodfill) 40%,transparent);background:color-mix(in srgb,var(--goodfill) 8%,transparent)}
+.badge.warn{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 40%,transparent)}
+@media(max-width:700px){.badges{margin-left:0}}/* C. page d'une sortie : en-tête puis carte pleine largeur, onglets, kilomètres en barres */
+.act-info{margin-bottom:14px}
+.act-info .big-stats{grid-template-columns:repeat(6,minmax(0,1fr))}
+.act-info .more-stats{grid-template-columns:repeat(4,minmax(0,1fr))}
+.act-map{margin-bottom:14px}
+.act-map .map{height:430px!important;min-height:0}
+@media(max-width:900px){.act-info .big-stats{grid-template-columns:repeat(3,minmax(0,1fr))}.act-info .more-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+body:not(.mobile) .toc{top:58px;background:var(--page)}
+.act-tab{min-height:240px}
+table.splits td{padding-top:4px;padding-bottom:4px}
+.sp-cell{width:46%}
+.sp-bar{background:color-mix(in srgb,var(--s1) 24%,transparent);border-left:3px solid var(--s1);border-radius:3px;padding:2px 8px;white-space:nowrap}
+.sp-bar b{font-variant-numeric:tabular-nums}/* F. forme et fraîcheur */
+.fit-tiles{margin-bottom:12px}
+.you-tiles span i{font-style:normal}/* fenêtre étroite (PC) : la barre du haut reste sur une ligne, icônes seules */
+@media(max-width:900px){body:not(.mobile) #side{flex-wrap:nowrap;padding:0 12px;gap:10px}body:not(.mobile) #nav{flex:1 1 auto;order:0;overflow-x:auto}body:not(.mobile) .brand span:last-child{display:none}}
