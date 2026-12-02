@@ -1,6 +1,7 @@
 /* =============================================================================
-   VUE — Liste des sorties : filtres (texte, type, période, distance,
-   chaussures), tri par colonne, course/test, suppression
+   VUE — Sorties : en VIGNETTES (tracé, chiffres, mini-courbe) ou en LISTE
+   (tri par colonne, course/test, suppression) ; filtres communs (texte, type,
+   période, distance, chaussures)
    ============================================================================= */
 'use strict';
 const LIST_DEF = { q: '', kind: '', period: '', min: '', max: '', shoe: '', sort: 'date', dir: -1 };
@@ -28,13 +29,38 @@ function filteredActs(s) {
     return !q || `${a.name} ${fDate(a.start)} ${a.m.kind ? a.m.kind.label : ''}`.toLowerCase().includes(q);
   }).sort((x, y) => { const f = SORT_KEYS[s.sort] || SORT_KEYS.date, a = f(x), b = f(y); return (a < b ? -1 : a > b ? 1 : 0) * s.dir; });
 }
+/* ------------------------------------------------------------- vignettes (façon Strava)
+   Tracé · type · 3 chiffres · mini-courbe de vitesse. Par paquets (chaque carte est un dessin). */
+const THUMBS_STEP = 36;
+function speedSpark(a) {
+  const m = a.m, n = a.t.length, K = 60, out = [];
+  for (let j = 0; j < K; j++) {
+    let s = 0, c = 0;
+    for (let i = Math.floor(j * n / K); i < Math.floor((j + 1) * n / K); i++) if (m.mv[i] && m.vs[i] > 1.2) { s += m.vs[i]; c++; }
+    out.push(c ? s / c : NaN);
+  }
+  return Charts.sparkline(out, { color: kindColor(a) });
+}
+function thumbCard(a) {
+  const m = a.m, icon = a.isRun ? Icons.kind(m.kind && m.kind.key) : Icons.other(), medals = (m.medals || []).filter(x => x.rank === 1).length;
+  return `<article class="thumb card" onclick="location.hash='#/sortie/${a.id}'">
+    <div class="th-map">${a.lat.length ? Maps.view({ tracks: [Maps.slim(a)], h: 140, still: true, markers: false }) : `<div class="th-nomap" style="color:${kindColor(a)}">${icon}</div>`}</div>
+    <div class="th-body">
+      <div class="th-title"><span style="color:${kindColor(a)}">${icon}</span><b>${esc(a.name)}</b>${medals ? `<span class="th-medal" title="${medals} record(s)">${Icons.medal(1)}</span>` : ''}</div>
+      <div class="muted small">${fDate(a.start, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}${a.isRun && m.kind ? ' · ' + esc(m.kind.label) : ''}</div>
+      <div class="th-stats"><div><b>${fKm(m.dist, 1)}</b><span>km</span></div><div><b>${fPace(paceOf(m.dist, m.moving))}</b><span>/km</span></div><div><b>${fDur(m.moving)}</b><span>temps</span></div></div>
+      ${speedSpark(a)}
+    </div></article>`;
+}
 function viewList() {
   if (!acts.length) return emptyState();
   const s = listState(), list = filteredActs(s), shoes = Gear.all();
+  const mode = sessionStorage.getItem('ac-listmode') || 'vignettes', nThumbs = +(sessionStorage.getItem('ac-thumbs') || THUMBS_STEP);
   const th = (k, l, r = true) => `<th class="${r ? 'r ' : ''}sort" onclick="setList('sort','${k}')">${l}${s.sort === k ? (s.dir > 0 ? ' ▲' : ' ▼') : ''}</th>`;
   const sel = (k, opts) => `<select onchange="setList('${k}',this.value)">${opts.map(([v, l]) => `<option value="${v}" ${String(s[k]) === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
   const km = C.sum(list.filter(a => a.isRun).map(a => a.m.dist)) / 1000;
   return `<div class="flex"><h1>Sorties</h1><span class="right"></span>
+    <span class="range">${[['vignettes', 'Vignettes'], ['liste', 'Liste']].map(([k, l]) => `<button class="${mode === k ? 'primary' : ''}" onclick="sessionStorage.setItem('ac-listmode','${k}');route()">${l}</button>`).join('')}</span>
     <input id="search" style="max-width:260px" placeholder="Rechercher (nom, date, type)…" value="${esc(s.q)}" oninput="searchList(this.value)"></div>
   <div class="filters">
     ${sel('kind', [['', 'Tous les types'], ...Object.entries(KIND_LABEL), ['autre', 'Autres sports']])}
@@ -44,7 +70,9 @@ function viewList() {
     ${shoes.length ? sel('shoe', [['', 'Toutes les chaussures'], ...shoes.map(x => [x.id, x.name])]) : ''}
     ${JSON.stringify(s) !== JSON.stringify(LIST_DEF) ? '<button class="link" onclick="resetList()">réinitialiser</button>' : ''}
   </div>
-  <p class="sub">${list.length} activité(s) · ${fNum(km, 1)} km. Coche « Course/test » pour les compétitions et tests à fond : elles deviennent la référence des prédictions.</p>
+  <p class="sub">${list.length} activité(s) · ${fNum(km, 1)} km.${mode === 'liste' ? ' Coche « Course/test » pour les compétitions et tests à fond : elles deviennent la référence des prédictions.' : ''}</p>
+  ${mode === 'vignettes' ? `<div class="thumbs">${list.slice(0, nThumbs).map(thumbCard).join('')}</div>
+    ${list.length > nThumbs ? `<p style="text-align:center"><button onclick="sessionStorage.setItem('ac-thumbs',${nThumbs + THUMBS_STEP});route()">Voir plus (${list.length - nThumbs})</button></p>` : ''}` : `
   <div class="card tight"><table class="acts">
   <tr>${th('date', 'Date', false)}${th('name', 'Nom', false)}${th('kind', 'Type', false)}${th('dist', 'Distance')}${th('time', 'Durée')}${th('pace', 'Allure')}${th('hr', 'FC moy')}${th('up', 'D+')}${th('load', 'Charge')}<th>Course/test</th><th></th></tr>
   ${list.slice(0, 500).map(a => { const m = a.m; return `<tr class="click" onclick="if(!event.target.closest('input,button'))location.hash='#/sortie/${a.id}'">
@@ -55,7 +83,7 @@ function viewList() {
     <td class="r">${Math.round(m.load)}</td>
     <td class="c">${a.isRun ? `<input type="checkbox" ${a.isRace ? 'checked' : ''} onchange="setRace('${a.id}',this.checked)">` : ''}</td>
     <td><button class="link" title="Supprimer" onclick="delAct('${a.id}')">✕</button></td></tr>`; }).join('')}
-  </table>${list.length > 500 ? `<p class="pad muted small">500 premières affichées sur ${list.length} : affine les filtres.</p>` : ''}</div>`;
+  </table>${list.length > 500 ? `<p class="pad muted small">500 premières affichées sur ${list.length} : affine les filtres.</p>` : ''}</div>`}`;
 }
 let searchTimer;
 function searchList(v) {

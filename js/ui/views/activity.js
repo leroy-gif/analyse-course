@@ -82,7 +82,7 @@ function elevProfile(a, xs, idx) {
 function noteCard(a) {
   const n = a.note || {}, shoes = Gear.all().filter(s => !s.retired || s.id === a.shoe);
   return `<div class="card"><div class="flex"><h2 style="margin:0">Ressenti</h2><span class="right"></span>
-      ${shoes.length ? `<label class="inline">👟 <select style="width:auto" onchange="setShoe('${a.id}',this.value)"><option value="">— aucune paire —</option>${shoes.map(s => `<option value="${s.id}" ${a.shoe === s.id ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select></label>` : ''}</div>
+      ${shoes.length ? `<label class="inline">${Icons.shoe()} <select style="width:auto" onchange="setShoe('${a.id}',this.value)"><option value="">— aucune paire —</option>${shoes.map(s => `<option value="${s.id}" ${a.shoe === s.id ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select></label>` : ''}</div>
     <div class="form">
       <label title="1 = très facile, 10 = effort maximal">Effort ressenti (1 à 10)<input type="range" min="1" max="10" value="${n.rpe || 5}" oninput="this.nextElementSibling.textContent=this.value" id="nRpe"><b>${n.rpe || '–'}</b></label>
       <label>Douleur<select id="nPain"><option value="non">Aucune</option><option value="legere" ${n.pain === 'legere' ? 'selected' : ''}>Légère</option><option value="forte" ${n.pain === 'forte' ? 'selected' : ''}>Forte</option></select></label>
@@ -340,7 +340,7 @@ function storyImage(a) {
   stats.forEach(([k, v], i) => {
     const y = 1290 + i * 150;
     g.font = `500 36px ${F}`; g.globalAlpha = 0.8; g.fillText(k, 90, y); g.globalAlpha = 1;
-    g.font = `700 88px ${F}`; g.fillText(v, 90, y + 92);
+    g.font = `600 92px Bahnschrift, "DIN Alternate", ${F}`; g.fillText(v, 90, y + 92);       // chiffres façon montre
   });
   g.font = `600 32px ${F}`; g.globalAlpha = 0.8; g.fillText('🏃 Analyse Course', 90, H - 80); g.globalAlpha = 1;
   return new Promise(res => cv.toBlob(res, 'image/png'));
@@ -423,7 +423,7 @@ function viewActivity(id, opts = {}) {
       <div class="muted small">${fDateTime(a.start)}</div>
       <div class="flex" style="gap:6px"><h1 class="act-title">${esc(a.name)}</h1><button class="link" title="Renommer" onclick="renameAct('${a.id}')">✎</button>
         <span class="right"></span><button title="Image story à partager (Instagram, WhatsApp…)" onclick="exportAct('${a.id}','story')">⤴ Partager</button></div>
-      <div class="act-tags"><span class="pill" style="border-color:${kindColor(a)}">${esc(a.isRun && m.kind ? m.kind.label : a.sportLabel)}</span>${a.isRace ? '<span class="pill">🏁 course/test</span>' : ''}${w ? `<span class="pill">${fNum(w.temp, 0)} °C${w.hum != null ? ` · ${w.hum} %` : ''}</span>` : ''}${a.shoe && Gear.get(a.shoe) ? `<span class="pill">👟 ${esc(Gear.get(a.shoe).name)}</span>` : ''}</div>
+      <div class="act-tags"><span class="pill kind-pill" style="border-color:${kindColor(a)};color:${kindColor(a)}">${a.isRun ? Icons.kind(m.kind && m.kind.key) : Icons.other()}<span style="color:var(--ink)">${esc(a.isRun && m.kind ? m.kind.label : a.sportLabel)}</span></span>${a.isRace ? '<span class="pill">🏁 course/test</span>' : ''}${w ? `<span class="pill">${fNum(w.temp, 0)} °C${w.hum != null ? ` · ${w.hum} %` : ''}</span>` : ''}${a.shoe && Gear.get(a.shoe) ? `<span class="pill">${Icons.shoe()} ${esc(Gear.get(a.shoe).name)}</span>` : ''}</div>
       <div class="big-stats">
         ${big('Distance', fKm(m.dist), 'km')}${big('Allure', fPace(paceOf(m.dist, m.moving)), '/km')}${big('Temps', fDur(m.moving))}
         ${big('Dénivelé', m.ascent != null ? Math.round(m.ascent) : '–', 'm')}${big('FC moyenne', m.avgHr ? Math.round(m.avgHr) : '–', 'bpm')}${big('Charge', Math.round(m.load), m.loadFromPace ? 'via allure' : 'TRIMP')}

@@ -36,7 +36,7 @@ function viewYou() {
     <div class="grid2">
       <div class="card tight"><h2 class="pad">Meilleurs efforts</h2>
         <table><tr><th>Distance</th><th class="r">Temps</th><th class="r">Allure</th><th>Date</th></tr>
-        ${best.map(r => `<tr class="click" onclick="location.hash='#/sortie/${r.a.id}'"><td>🥇 ${r.l}</td><td class="r"><b>${fDur(r.dur)}</b></td><td class="r">${fPace(r.pace)} /km</td><td>${fDate(r.a.start, { day: 'numeric', month: 'short', year: 'numeric' })}</td></tr>`).join('')}</table>
+        ${best.map(r => `<tr class="click" onclick="location.hash='#/sortie/${r.a.id}'"><td>${Icons.medal(1)} ${r.l}</td><td class="r"><b>${fDur(r.dur)}</b></td><td class="r">${fPace(r.pace)} /km</td><td>${fDate(r.a.start, { day: 'numeric', month: 'short', year: 'numeric' })}</td></tr>`).join('')}</table>
         <p class="pad small"><a href="#/progression">Évolution des records ›</a> · <a href="#/predictions">Prédictions ›</a></p></div>
       <div>
         <div class="card"><div class="flex"><h2 style="margin:0">Trophées</h2><span class="right muted small">${trophies.length} obtenu(s)</span></div>
@@ -44,7 +44,7 @@ function viewYou() {
           <p class="small" style="margin:10px 0 0"><a href="#/stats">Tous les trophées et statistiques ›</a></p></div>
         <div class="card"><div class="flex"><h2 style="margin:0">Chaussures</h2><span class="right"><a class="small" href="#/profil">gérer ›</a></span></div>
           ${shoes.length ? shoes.map(s => { const k = Gear.km(s), pct = s.limit ? Math.min(100, k / s.limit * 100) : 0;
-            return `<div class="goal"><div class="flex"><b class="small">👟 ${esc(s.name)}${s.isDefault ? ' <span class="pill">par défaut</span>' : ''}</b><span class="right small">${fNum(k, 0)} / ${s.limit} km</span></div>
+            return `<div class="goal"><div class="flex"><b class="small">${Icons.shoe()} ${esc(s.name)}${s.isDefault ? ' <span class="pill">par défaut</span>' : ''}</b><span class="right small">${fNum(k, 0)} / ${s.limit} km</span></div>
               <div class="gauge"><div style="width:${pct}%;background:${pct >= 100 ? 'var(--crit)' : pct >= 90 ? 'var(--warn)' : 'var(--s1)'}"></div></div></div>`; }).join('')
             : '<p class="muted small">Ajoute tes paires dans <a href="#/profil">Profil et réglages</a> pour suivre leur usure.</p>'}</div>
       </div>

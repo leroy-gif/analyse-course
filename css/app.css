@@ -394,4 +394,35 @@ table.splits td{padding-top:4px;padding-bottom:4px}
 .sp-bar b{font-variant-numeric:tabular-nums}/* F. forme et fraîcheur */
 .fit-tiles{margin-bottom:12px}
 .you-tiles span i{font-style:normal}/* fenêtre étroite (PC) : la barre du haut reste sur une ligne, icônes seules */
-@media(max-width:900px){body:not(.mobile) #side{flex-wrap:nowrap;padding:0 12px;gap:10px}body:not(.mobile) #nav{flex:1 1 auto;order:0;overflow-x:auto}body:not(.mobile) .brand span:last-child{display:none}}
+@media(max-width:900px){body:not(.mobile) #side{flex-wrap:nowrap;padding:0 12px;gap:10px}body:not(.mobile) #nav{flex:1 1 auto;order:0;overflow-x:auto}body:not(.mobile) .brand span:last-child{display:none}}/* ===================================================================== ICÔNES ET POLICES
+   5. Icônes dessinées (js/ui/icons.js) : couleur du texte, traits arrondis
+   6. Polices déjà présentes sur les appareils (rien à télécharger) :
+      texte = Segoe UI Variable (Windows 11) / San Francisco (iPhone) ;
+      chiffres = Bahnschrift (Windows, style DIN des montres) / DIN Alternate (iPhone) */
+.ic{width:1.15em;height:1.15em;vertical-align:-.22em;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.medal-ic{width:1.3em;height:1.3em;vertical-align:-.3em;stroke:none}
+.fc-icon .ic{width:22px;height:22px;color:#fff}
+.kind-pill{display:inline-flex;align-items:center;gap:5px}
+:root{--font-ui:"Segoe UI Variable Text","Segoe UI Variable",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-num:Bahnschrift,"DIN Alternate","DIN Condensed","Segoe UI Variable Display",-apple-system,system-ui,sans-serif}
+body{font-family:var(--font-ui)}
+.tile .v,.bs b,.fc-stats b,.week-stats b,.pred-mini b,.big-km b,.you-tiles b,.stats-row b,.sp-bar b,.ring text,.hero-title,.th-stats b{font-family:var(--font-num);font-weight:600;letter-spacing:0}
+.bs b{font-size:28px}.fc-stats b{font-size:22px}/* 4. sorties en vignettes */
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px;margin-bottom:16px}
+.thumb{padding:0;margin:0;overflow:hidden;cursor:pointer;display:flex;flex-direction:column}
+.thumb:hover{border-color:var(--accent);box-shadow:0 4px 16px rgba(0,0,0,.08)}
+.th-map .map{border-radius:0;border:0;cursor:pointer}
+.th-nomap{height:140px;display:grid;place-items:center;background:var(--surface)}
+.th-nomap .ic{width:46px;height:46px;opacity:.6}
+.th-body{padding:10px 14px 12px}
+.th-title{display:flex;align-items:center;gap:6px;min-width:0}
+.th-title b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
+.th-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:8px 0 6px}
+.th-stats div{display:flex;flex-direction:column}
+.th-stats b{font-size:19px;line-height:1.15}
+.th-stats span{font-size:11.5px;color:var(--muted)}
+svg.spark{display:block;width:100%}/* 7. relief ombré posé sur le plan */
+.map .tiles img.relief{mix-blend-mode:multiply;opacity:.75;filter:contrast(1.7) brightness(1.12)}   /* ombrage accentué, zones plates presque blanches */
+:root[data-theme="dark"] .map .tiles img.relief{opacity:.5}
+.maprelief{position:absolute;left:92px;top:8px;z-index:2;padding:5px 10px;font-size:12.5px;font-weight:600;background:#fff;color:#333;border:1px solid rgba(0,0,0,.15);border-radius:8px;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+.maprelief.on{background:#333;color:#fff}

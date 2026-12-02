@@ -2,7 +2,8 @@
    INTERFACE — Cartes : tracé d'une sortie, segments, carte de chaleur
    -----------------------------------------------------------------------------
    1. Fond de carte (Profil → « Fond de carte ») : plan des rues (Esri « World
-      Street Map ») ou satellite (Esri), bouton Plan/Satellite sur chaque carte.
+      Street Map ») ou satellite (Esri), bouton Plan/Satellite sur chaque carte,
+      + relief ombré (Esri « World Hillshade ») posé sur le plan, bouton Relief.
       Dans l'appli de bureau, les tuiles passent par le cache local (tuiles.py) :
       une zone déjà vue s'affiche ensuite sans Internet. « Aucun » : fond neutre.
    2. Tracés dessinés sur un <canvas> (rapide même avec des centaines de sorties),
@@ -24,7 +25,9 @@ const Maps = (() => {
   /* ---------------------------------------------------------- 1. fonds de carte
      'plan' | 'sat' | 'off'. Esri sans clé (CARTO exige désormais une clé d'API). */
   const ATTRIB = { plan: 'Carte © Esri, HERE, Garmin, OpenStreetMap', sat: 'Imagerie © Esri, Maxar, Earthstar Geographics' };
-  const ESRI = { plan: 'World_Street_Map', sat: 'World_Imagery' };
+  const ESRI = { plan: 'World_Street_Map', sat: 'World_Imagery', relief: 'Elevation/World_Hillshade' };
+  const RELIEF_MAX_Z = 16;          // au-delà : l'ombrage du zoom 16, agrandi
+  const reliefOn = () => P.mapRelief !== false;
   let tileBase = null;               // « http://127.0.0.1:port/tuile » quand le cache local tourne (appli de bureau)
   const tileUrl = (layer, z, x, y) => tileBase ? `${tileBase}/${layer}/${z}/${x}/${y}`
     : `https://server.arcgisonline.com/ArcGIS/rest/services/${ESRI[layer]}/MapServer/tile/${z}/${y}/${x}`;
@@ -49,7 +52,8 @@ const Maps = (() => {
     pending.push({ id, tracks, heat, markers, bounds, still, layer, marks, link, onTap, keep });
     return `<div class="map${still ? ' still' : ''}" id="${id}" style="height:${h}px"><div class="tiles"></div><canvas></canvas><canvas class="ov"></canvas>
       ${still ? '' : `<div class="mapctl"><button data-z="1" title="Zoom avant">+</button><button data-z="-1" title="Zoom arrière">−</button></div>
-      ${layer !== 'off' ? `<button class="maplayer" title="Changer de fond de carte">${layer === 'sat' ? 'Plan' : 'Satellite'}</button>` : ''}`}
+      ${layer !== 'off' ? `<button class="maplayer" title="Changer de fond de carte">${layer === 'sat' ? 'Plan' : 'Satellite'}</button>
+        <button class="maprelief${reliefOn() ? ' on' : ''}" title="Relief ombré (collines et vallées)"${layer === 'sat' ? ' hidden' : ''}>Relief</button>` : ''}`}
       ${layer !== 'off' ? `<div class="attrib">${ATTRIB[layer]}</div>` : ''}</div>`;
   }
   function fit(st, el) {
@@ -86,6 +90,15 @@ const Maps = (() => {
         const wrapX = ((tx % n) + n) % n;
         html += `<img src="${tileUrl(st.layer, z, wrapX, ty)}" loading="lazy" style="left:${tx * TILE - x0}px;top:${ty * TILE - y0}px" alt="" draggable="false">`;
       }
+    // relief ombré posé sur le plan (mélange « multiplier » : les rues restent lisibles)
+    if (st.layer === 'plan' && reliefOn() && !st.still) {             // (pas sur les vignettes : deux fois plus de tuiles)
+      const zr = Math.min(z, RELIEF_MAX_Z), T = TILE * 2 ** (z - zr), nr = 2 ** zr;
+      for (let tx = Math.floor(x0 / T); tx <= Math.floor((x0 + W) / T); tx++)
+        for (let ty = Math.floor(y0 / T); ty <= Math.floor((y0 + H) / T); ty++) {
+          if (ty < 0 || ty >= nr) continue;
+          html += `<img class="relief" src="${tileUrl('relief', zr, ((tx % nr) + nr) % nr, ty)}" loading="lazy" style="left:${tx * T - x0}px;top:${ty * T - y0}px;width:${T}px;height:${T}px" alt="" draggable="false">`;
+        }
+    }
     tiles.innerHTML = html;
   }
   function strokeTrack(g, st, el, t, col) {
@@ -191,11 +204,14 @@ const Maps = (() => {
       };
       el.querySelectorAll('.mapctl button').forEach(b => b.onclick = () => zoom(+b.dataset.z, el.clientWidth / 2, el.clientHeight / 2));
       const lb = el.querySelector('.maplayer'); // bascule Plan ⇄ Satellite (mémorisée pour les autres cartes)
+      const rb = el.querySelector('.maprelief');   // relief ombré (mémorisé pour les autres cartes)
       if (lb) lb.onclick = () => {
         st.layer = P.mapStyle = st.layer === 'sat' ? 'plan' : 'sat'; saveP();
         lb.textContent = st.layer === 'sat' ? 'Plan' : 'Satellite';
+        if (rb) rb.hidden = st.layer === 'sat';
         el.querySelector('.attrib').textContent = ATTRIB[st.layer]; draw(st);
       };
+      if (rb) rb.onclick = () => { P.mapRelief = !reliefOn(); saveP(); rb.classList.toggle('on', reliefOn()); draw(st); };
       // molette : zoom seulement après un clic sur la carte (ou avec Ctrl), sinon la page défile normalement
       el.addEventListener('wheel', e => {
         if (!e.ctrlKey && !el.classList.contains('active')) return;
@@ -203,7 +219,7 @@ const Maps = (() => {
       }, { passive: false });
       el.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') el.classList.remove('active'); });
       el.addEventListener('pointerdown', e => {
-        if (e.target.closest('.mapctl,.maplayer')) return;
+        if (e.target.closest('.mapctl,.maplayer,.maprelief')) return;
         if (e.pointerType === 'mouse') { el.classList.add('active'); startDrag(st, el, e); drag.tap = true; return; }
         // doigt : le 1er toucher « active » la carte (avant, la page défile normalement par-dessus)
         if (!el.classList.contains('active')) { el.classList.add('active'); if (st.pick) st.pick(e, 28); return; }

@@ -211,7 +211,17 @@ const Charts = (() => {
     for (const p of pts) g += `<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="5" fill="${color}" fill-opacity=".8" stroke="var(--card)" stroke-width="1.5" data-tip="${esc(p.tip || '')}"/>`;
     return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img">${g}</svg>`;
   }
-  return { lineChart, barChart, stackedBars, scatterChart, bindCharts, reset, showTip, link, nearestIdx };
+  /* Mini-courbe sans axes (vignettes) : valeurs → ligne + aire, toute la largeur */
+  function sparkline(values, { color = 'var(--s1)', h = 34 } = {}) {
+    const v = values.filter(Number.isFinite); if (v.length < 2) return '';
+    const lo = Math.min(...v), hi = Math.max(...v), W = 100, n = values.length;
+    const y = x => Number.isFinite(x) ? (h - 2 - (x - lo) / ((hi - lo) || 1) * (h - 4)).toFixed(1) : null;
+    const pts = values.map((x, i) => [(i / (n - 1) * W).toFixed(2), y(x)]).filter(p => p[1] != null);
+    const line = pts.map(p => p.join(',')).join(' ');
+    return `<svg class="spark" viewBox="0 0 ${W} ${h}" preserveAspectRatio="none" style="height:${h}px">
+      <polygon points="0,${h} ${line} ${W},${h}" style="fill:${color};opacity:.15"/><polyline points="${line}" style="fill:none;stroke:${color};stroke-width:1.6;vector-effect:non-scaling-stroke"/></svg>`;
+  }
+  return { lineChart, barChart, stackedBars, scatterChart, sparkline, bindCharts, reset, showTip, link, nearestIdx };
 })();
 
 /* Zones cardiaques (communes à plusieurs vues) */

@@ -65,7 +65,7 @@ function weekCard() {
       <i style="height:${km[k] ? Math.max(8, km[k] / max * 100) : 0}%;background:${x.rs[0] ? kindColor(x.rs[0]) : 'var(--grid)'}"></i><span>${'LMMJVSD'[k]}</span></div>`).join('')}</div>
     ${st.currentWeeks >= 2 ? `<p class="small" style="margin:8px 0 0">🔥 <b>${st.currentWeeks} semaines</b> d’affilée avec au moins une sortie</p>` : ''}</div>`;
 }
-const MEDAL = { 1: ['🥇', 'Record'], 2: ['🥈', '2e meilleur temps'], 3: ['🥉', '3e meilleur temps'] };
+const MEDAL = { 1: [Icons.medal(1), 'Record'], 2: [Icons.medal(2), '2e meilleur temps'], 3: [Icons.medal(3), '3e meilleur temps'] };
 function medalsLine(a, max = 4) {
   const md = (a.m.medals || []).sort((x, y) => x.rank - y.rank || y.D - x.D);
   if (!md.length) return '';
@@ -79,7 +79,7 @@ function feedBadges(a) {
     b.push(`<span class="badge ${sc == null || sc >= 80 ? 'ok' : 'warn'}" title="Séance prévue dans ton plan">${sc == null || sc >= 80 ? '✓' : '≈'} ${esc(p.w.name)}${sc != null ? ` · ${sc} %` : ''}</span>`);
   }
   const s = a.shoe && Gear.get(a.shoe);
-  if (s) b.push(`<span class="badge">👟 ${esc(s.name)}</span>`);
+  if (s) b.push(`<span class="badge">${Icons.shoe()} ${esc(s.name)}</span>`);
   return b.length ? `<div class="badges">${b.join('')}</div>` : '';
 }
 /* Prochaine séance du plan (colonne de droite) */
@@ -99,7 +99,7 @@ function feedCard(a) {
   const stat = (k, v) => `<div><span>${k}</span><b>${v}</b></div>`;
   const excerpt = a.ai ? a.ai.text.replace(/\*\*[^*]+\*\*\s*[—:-]?\s*/g, '').split('\n').find(l => l.trim().length > 40) : null;
   return `<article class="card feed-card" onclick="if(!event.target.closest('button,a'))location.hash='#/sortie/${a.id}'">
-    <header class="fc-head"><span class="fc-icon" style="background:${kindColor(a)}">${isRun ? '🏃' : '•'}</span>
+    <header class="fc-head"><span class="fc-icon" style="background:${kindColor(a)}">${isRun ? Icons.kind(m.kind && m.kind.key) : Icons.other()}</span>
       <div class="fc-title"><b>${esc(a.name)}</b><span class="muted small">${fDate(a.start, { weekday: 'long', day: 'numeric', month: 'long' })} à ${new Date(a.start).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })} · ${esc(kindTxt)}${a.isRace ? ' · 🏁 course/test' : ''}</span></div></header>
     <div class="fc-stats">
       ${stat('Distance', fKm(m.dist, 2) + ' km')}${stat('Allure', fPace(paceOf(m.dist, m.moving)) + ' /km')}${stat('Temps', fDur(m.moving))}
