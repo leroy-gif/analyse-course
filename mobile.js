@@ -75,6 +75,8 @@ const Mobile = (() => {
     return { f, key, plain: await decrypt(f, key) };
   }
   async function loadBuffer(buf, password = null) {
+    if (typeof DecompressionStream === 'undefined') throw new Error('Cet iPhone est trop ancien pour l’appli : mets iOS à jour (16.4 ou plus récent).');
+    if (!crypto.subtle) throw new Error('Déchiffrement indisponible : ouvre l’appli depuis son adresse https://…');
     const o = await open(buf, password, password ? null : await savedKeyFor(parse(buf)));
     if (o.needPassword) return o;
     const { f, key, plain } = o;
@@ -98,9 +100,21 @@ const Mobile = (() => {
   /* ------------------------------------------------------------ 4. choix du fichier + mot de passe */
   let pending = null;                      // contenu du fichier choisi, en attente du mot de passe
   function pickFile() {
-    // sans « accept » : iOS laisse choisir n'importe quel fichier (l'extension .acdata lui est inconnue)
-    const inp = document.createElement('input'); inp.type = 'file';
-    inp.onchange = async () => { const file = inp.files[0]; if (file) await tryFile(await file.arrayBuffer()); };
+    // • sans « accept » : iOS laisse choisir n'importe quel fichier (l'extension .acdata lui est inconnue) ;
+    // • champ ATTACHÉ à la page : sur iPhone, un champ détaché peut ne jamais signaler le fichier choisi.
+    let inp = document.getElementById('mFile');
+    if (!inp) {
+      inp = document.createElement('input'); inp.type = 'file'; inp.id = 'mFile';
+      inp.style.cssText = 'position:fixed;left:-1000px;top:0;opacity:0;width:1px;height:1px';
+      document.body.appendChild(inp);
+      inp.addEventListener('change', async () => {
+        const file = inp.files && inp.files[0]; if (!file) return;
+        busy(`Lecture de « ${file.name} »…`);
+        try { const buf = await file.arrayBuffer(); inp.value = ''; await tryFile(buf); }
+        catch (e) { inp.value = ''; fail(new Error(`Lecture du fichier impossible (${e.message || e}). S’il est encore en cours de téléchargement depuis iCloud, réessaie dans un instant.`)); }
+      });
+    }
+    inp.value = '';
     inp.click();
   }
   async function tryFile(buf) {
@@ -118,7 +132,7 @@ const Mobile = (() => {
     catch (e) { askPassword(e.message); }
   }
   function done() { location.replace(location.pathname + '#/'); location.reload(); }
-  function fail(e) { screen(`${welcomeHtml()}<p class="bad">${esc(e.message || String(e))}</p>`); }
+  function fail(e) { screen(`<div class="card"><p class="bad"><b>${esc(e.message || String(e))}</b></p></div>${welcomeHtml()}`); }
   function busy(msg) { screen(`<div class="loading"><div class="spinner"></div><p class="muted">${esc(msg)}</p></div>`); }
   function askPassword(err) {
     screen(`<div class="m-hero"><div class="m-logo">🏃</div><h1>Mot de passe</h1>
