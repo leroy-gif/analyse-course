@@ -71,7 +71,7 @@ async function importFiles(fileList, opts = {}) {
       for (const part of await expand(f.name, f.buf || await f.arrayBuffer())) {
         try {
           const a = readOne(part.name, part.buf);
-          if (f.meta) { if (f.meta.name) a.name = f.meta.name; a.garminId = f.meta.garminId; if (f.meta.race) a.isRace = true; if (f.meta.sum) a.garmin = f.meta.sum; }
+          if (f.meta) { if (f.meta.name) a.name = f.meta.name; a.garminId = f.meta.garminId; if (f.meta.race) a.isRace = true; if (f.meta.sum) a.garmin = f.meta.sum; if (f.meta.phone) a.phone = true; }
           if (acts.some(x => x.id === a.id || Math.abs(x.start - a.start) < 120000)) { report.dup.push(part.name); continue; }
           await saveAct(a); acts.push(a); report.added.push(a);
           (a.isRun ? report.ok : report.other).push(part.name);

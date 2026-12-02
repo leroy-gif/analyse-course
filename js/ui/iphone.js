@@ -100,6 +100,7 @@ const IPhoneBook = (() => {
         ${s.error ? `<p class="bad small">Dernière mise à jour impossible : ${esc(s.error)}</p>` : ''}
         <p class="flex"><button class="primary" ${busy ? 'disabled' : ''} onclick="IPhoneBook.publish(true)">${busy ? 'Mise à jour…' : 'Mettre à jour maintenant'}</button><span class="right"></span><button class="link" onclick="IPhoneBook.disable()">désactiver</button></p>
         ${autoBlock()}
+        ${garminBlock(s)}
         <details><summary class="small">Changer de dossier ou de mot de passe</summary>${form(s)}</details>`}
       <h3>Sur l’iPhone</h3>
       ${s.site ? `<div class="flex" style="align-items:flex-start">${s.siteQr ? `<div class="qr">${s.siteQr}</div>` : ''}<div>
@@ -140,5 +141,48 @@ const IPhoneBook = (() => {
       ${b.enabled ? `<p class="small muted">Dernier passage : ${t(b.last)}${b.last && b.lastResult ? ` <span class="warn">(code ${b.lastResult})</span>` : ''} · prochain : ${t(b.next)}</p>` : ''}
       <p class="muted small note">Tâche planifiée de Windows : 2 min après l’ouverture de ta session, puis à intervalle régulier, tant que le PC est allumé. Invisible (aucune fenêtre), sans IA ; si l’appli est déjà ouverte, c’est elle qui s’en charge. PC éteint ou en veille : rien ne se met à jour.</p>`;
   }
-  return { card, publish, schedule, setup, chooseFolder, disable, build, setPdf, setAuto, ready: () => ready, status: () => st };
+  /* ------------------------------------------------------------ 5. Garmin depuis l'iPhone
+     Session Garmin À PART (pas celle du PC) : ses jetons partent, chiffrés, dans le fichier
+     de données ; l'appli iPhone les passe au script Scriptable (mobile/garmin-scriptable.js). */
+  function garminBlock(s) {
+    return `<h3>Garmin depuis l’iPhone (sans le PC)</h3>
+      ${s.garmin ? `<p class="small">✓ Activé le ${when(s.garminDate)}. Sur l’iPhone : bouton <b>⌚</b> en haut de l’appli (après avoir rechargé les données avec ↻).
+        ${s.scriptable ? 'Script déposé dans Scriptable via iCloud ✓' : 'Installe l’appli <b>Scriptable</b> sur l’iPhone et ouvre-la une fois : le script y sera déposé tout seul (ou bouton « Copier le script » dans l’appli iPhone).'}</p>
+        <p class="flex"><button onclick="IPhoneBook.garminLogin()">Reconnecter</button><span class="right"></span><button class="link" onclick="IPhoneBook.garminOff()">désactiver</button></p>`
+      : `<p class="small">L’iPhone pourra récupérer tes nouvelles sorties directement chez Garmin, même PC éteint, avec l’appli gratuite <b>Scriptable</b>.</p>
+        <p><button class="primary" onclick="IPhoneBook.garminLogin()">Activer…</button></p>`}
+      <p class="muted small note">Une connexion Garmin <b>séparée</b> est créée pour l’iPhone (ton mot de passe Garmin est demandé une fois, puis oublié) : celle du PC n’est pas touchée. Elle voyage chiffrée dans le fichier de données et reste ensuite dans le trousseau de l’iPhone.</p>`;
+  }
+  function garminLogin(err) {
+    modal(`<h2>Garmin pour l’iPhone</h2>
+      <p class="small muted">Crée une connexion Garmin réservée à l’iPhone. Identifiants envoyés uniquement à Garmin, mot de passe jamais enregistré. (Environ 20 secondes.)</p>
+      ${err ? `<p class="bad small">${esc(err)}</p>` : ''}
+      <label>E-mail Garmin<input id="ipgE" type="email" autocomplete="username"></label>
+      <label style="margin-top:10px">Mot de passe<input id="ipgP" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter')IPhoneBook.garminGo()"></label>
+      <div class="flex end"><button onclick="closeModal()">Annuler</button><button class="primary" id="ipgBtn" onclick="IPhoneBook.garminGo()">Se connecter</button></div>`);
+  }
+  async function garminDone(r) {
+    if (r.error) return garminLogin(r.error);
+    if (r.mfa) return modal(`<h2>Code de vérification</h2><p>Garmin t’a envoyé un code (e-mail ou appli d’authentification).</p>
+      <label>Code<input id="ipgC" inputmode="numeric" autocomplete="one-time-code" onkeydown="if(event.key==='Enter')IPhoneBook.garminCode()"></label>
+      <div class="flex end"><button onclick="closeModal()">Annuler</button><button class="primary" id="ipgBtn" onclick="IPhoneBook.garminCode()">Valider</button></div>`);
+    st = r; closeModal();
+    toast('<h3>Garmin pour l’iPhone ✓</h3><p>Connexion créée. Mise à jour du fichier de l’iPhone… Ensuite, sur l’iPhone : ↻ pour recharger les données, puis ⌚.</p>', 8000);
+    publish(false);
+  }
+  async function garminGo() {
+    const e = $('#ipgE').value.trim(), p = $('#ipgP').value; if (!e || !p) return;
+    $('#ipgBtn').disabled = true; $('#ipgBtn').textContent = 'Connexion…';
+    garminDone(await G.api.iphone_garmin_login(e, p));
+  }
+  async function garminCode() {
+    const c = $('#ipgC').value.trim(); if (!c) return;
+    $('#ipgBtn').disabled = true;
+    garminDone(await G.api.iphone_garmin_mfa(c));
+  }
+  async function garminOff() {
+    if (!confirm('Retirer l’accès Garmin de l’iPhone ? Le bouton ⌚ disparaîtra à la prochaine mise à jour des données sur l’iPhone.')) return;
+    st = await G.api.iphone_garmin_off(); route(); publish(false);
+  }
+  return { card, publish, schedule, setup, chooseFolder, disable, build, setPdf, setAuto, garminLogin, garminGo, garminCode, garminOff, ready: () => ready, status: () => st };
 })();

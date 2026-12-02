@@ -88,7 +88,7 @@ async function importBackup(buf) {
     : Array.isArray(v) ? v.map(de) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, de(x)])) : v;
   for (const a of data.acts) await Store.put(de(a));
   for (const [k, v] of Object.entries(data.local || {})) localStorage.setItem(k, v);
-  return { n: data.acts.length, date: data.date };
+  return { n: data.acts.length, date: data.date, iphone: data.iphone || null };   // iphone : ajouté par le PC pour l'appli iPhone (mobile.js)
 }
 /* Blob → base64 (pour l'envoyer à Python) */
 async function blobToB64(blob) {
