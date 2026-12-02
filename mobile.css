@@ -1,0 +1,68 @@
+/* Appli iPhone : ajouts au style de l'appli (css/app.css).
+   Barre d'onglets en bas, bandeau en haut, zones « sûres » de l'écran (encoche, barre d'accueil). */
+body.mobile{display:block;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent;
+  padding-top:env(safe-area-inset-top)}
+body.mobile .side-actions,body.mobile .brand{display:none!important}
+body.mobile main{padding:12px 12px calc(84px + env(safe-area-inset-bottom))}
+html:has(body.mobile){scroll-padding-top:calc(60px + env(safe-area-inset-top))}
+
+/* ---- barre d'onglets */
+body.mobile #side{position:fixed;left:0;right:0;bottom:0;top:auto;z-index:20;height:auto;display:block;
+  padding:6px 4px calc(6px + env(safe-area-inset-bottom));border:0;border-top:1px solid var(--border);
+  background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);overflow:visible}
+body.mobile #nav{display:flex;flex-direction:row;justify-content:space-around;gap:0;overflow:visible}
+body.mobile #nav a{flex:1;flex-direction:column;gap:2px;padding:4px 0;font-size:10.5px;border-radius:8px;background:none!important}
+body.mobile #nav a span{display:block}
+body.mobile #nav a svg{width:24px;height:24px}
+body.mobile #nav a.on{color:var(--accent)}
+body.mobile.m-gate #side{display:none}
+
+/* ---- bandeau du haut */
+#mhead{position:sticky;top:0;z-index:15;display:flex;align-items:center;gap:8px;padding:8px 12px;
+  margin-top:calc(-1 * env(safe-area-inset-top));padding-top:calc(8px + env(safe-area-inset-top));
+  background:color-mix(in srgb,var(--page) 92%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--border)}
+.m-brand{font-weight:700;font-size:15px;white-space:nowrap}
+.m-age{font-size:12px;flex:1;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.m-sync{font-size:19px;line-height:1;padding:6px 11px;border-radius:99px}
+
+/* ---- écran d'accueil (sans données) */
+.m-hero{text-align:center;padding:36px 0 10px}
+.m-logo{display:inline-grid;place-items:center;width:72px;height:72px;border-radius:18px;background:var(--accent);font-size:40px;margin-bottom:10px}
+.m-big{width:100%;font-size:17px;padding:12px}
+.m-tip{border-color:var(--accent)}
+.m-menu{padding:4px 0}
+.m-menu a{display:flex;align-items:center;gap:12px;padding:14px 18px;color:var(--ink);text-decoration:none;border-bottom:1px solid var(--border)}
+.m-menu a:last-child{border-bottom:0}
+.m-menu svg{width:22px;height:22px;stroke:var(--accent);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---- rien ne doit dépasser en largeur (sinon Safari dézoome toute la page) */
+body.mobile main{overflow-x:clip}
+body.mobile select,body.mobile input{max-width:100%}
+body.mobile .flex>*{min-width:0}
+
+/* ---- page d'une sortie : carte plus haute, réglages du tracé sous la carte, onglets de section défilants */
+body.mobile .act-map .map{height:300px!important;min-height:300px}
+body.mobile .trackbar{position:static;max-width:none;margin:8px 0 0;background:var(--card);border:1px solid var(--border);border-radius:10px;box-shadow:none}
+body.mobile .trackbar button{color:var(--ink2)}
+body.mobile .trackbar button.on{color:#fff}
+body.mobile .toc{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+body.mobile .toc a{white-space:nowrap}
+
+/* ---- liste des sorties : l'essentiel (date, nom, distance, allure) */
+body.mobile table.acts{display:table}
+body.mobile table.acts :is(th,td):nth-child(3),body.mobile table.acts :is(th,td):nth-child(5),
+body.mobile table.acts :is(th,td):nth-child(n+7){display:none}
+body.mobile table.acts td:first-child{font-size:12.5px;color:var(--ink2);width:72px}
+body.mobile .filters{display:flex;flex-wrap:wrap;gap:6px}
+body.mobile .filters input{width:90px}
+body.mobile #search{max-width:none!important;flex:1 1 100%}
+
+/* ---- confort au doigt */
+body.mobile button{min-height:36px}
+body.mobile input,body.mobile select{font-size:16px}          /* évite le zoom automatique de Safari */
+body.mobile .toc{top:calc(52px + env(safe-area-inset-top))}
+body.mobile table{display:block;overflow-x:auto}
+body.mobile #tip{max-width:80vw}
+body.mobile h1{font-size:22px}
+body.mobile .card{padding:14px 14px;border-radius:12px}
+body.mobile .card.tight{padding:12px 6px}
