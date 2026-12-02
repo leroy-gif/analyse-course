@@ -144,7 +144,12 @@ const Mobile = (() => {
       <ol class="small"><li>Touche <b>Partager</b> ⬆ dans Safari (pas en navigation privée).</li>
         <li><b>« Sur l’écran d’accueil »</b> (fais défiler la liste si besoin).</li>
         <li>Active <b>« Ouvrir en tant qu’app web »</b> (interrupteur vert), puis <b>Ajouter</b>.</li></ol>
-      <p class="small muted">Ensuite, ouvre l’appli depuis son icône : plus de barre d’adresse Safari.</p></div>` : '';
+      <p class="small muted">Ensuite, ouvre l’appli depuis son icône : plus de barre d’adresse Safari.</p>
+      <p class="small"><b>L’icône rouvre Safari ?</b> Supprime-la, puis installe-la par un profil :</p>
+      <p><a class="m-btn" href="installer.mobileconfig">Installer l’icône (profil)</a></p>
+      <ol class="small"><li>Touche le bouton, puis <b>Autoriser</b>.</li>
+        <li>Ouvre <b>Réglages</b> → <b>« Profil téléchargé »</b> (tout en haut) → <b>Installer</b> (code de l’iPhone) → <b>Installer</b>.</li>
+        <li>L’icône « Course » apparaît : elle ouvre l’appli en plein écran. (Le profil n’ajoute que cette icône ; on le supprime dans Réglages → Général → VPN et gestion de l’appareil.)</li></ol></div>` : '';
     return `<div class="m-hero"><div class="m-logo">🏃</div><h1>Analyse Course</h1>
       <p class="sub">Tes sorties, tes courbes et tes prédictions, sur ton iPhone.</p></div>
       ${install}

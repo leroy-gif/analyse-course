@@ -2,7 +2,7 @@
    • code de l'appli : mis en cache à l'installation (liste et version écrites par outils/construire_mobile.py) ;
    • fonds de carte (Esri) : gardés au fur et à mesure (2 000 tuiles au plus).
    Les données (déchiffrées) ne passent jamais par ici : elles sont dans le stockage de l'appli. */
-const VERSION = "466bcaa5e1";
+const VERSION = "010488087c";
 const FILES = [
  "./",
  "css/app.css",
@@ -71,6 +71,7 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
+  if (url.pathname.endsWith('.mobileconfig')) return;        // profil d'installation : toujours depuis le réseau (Safari le télécharge)
   if (url.origin === location.origin) {
     // code : cache d'abord (version figée), réseau sinon
     e.respondWith(caches.match(req, { ignoreSearch: true }).then(r => r || fetch(req)));
