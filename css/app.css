@@ -303,3 +303,28 @@ th.sort{cursor:pointer;user-select:none}
 th.sort:hover{color:var(--ink)}
 .range{display:inline-flex;gap:4px}
 .range button{padding:4px 10px;font-size:13px}
+
+/* ---------- plan d'entraînement (js/ui/plan.js, views/plan.js) */
+.nowrap{white-space:nowrap}
+table.plan td{vertical-align:top;padding-top:8px;padding-bottom:8px}
+table.plan tr.today td{background:color-mix(in srgb,var(--accent) 7%,transparent)}
+table.plan summary{cursor:pointer}
+.card.plan-now{border-color:var(--accent)}
+.wk-steps{margin:6px 0 8px;padding-left:20px}
+.wk-steps ol{padding-left:18px}
+.chip.plan-chip{--c:var(--muted);background:transparent;border:1px dashed var(--muted);border-left-width:3px;color:var(--muted)}
+.mbox:has(.ed-steps){width:min(760px,100%);max-height:92vh;overflow:auto}
+.ed-steps{display:flex;flex-direction:column;gap:6px;margin:12px 0}
+.ed-step{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:6px 8px;border:1px solid var(--border);border-radius:8px;background:var(--surface)}
+.ed-step select{width:auto}
+.ed-step.inner{margin-left:14px}
+.ed-rep{border:1px solid var(--accent);border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:6px}
+input.ed-n{width:64px;text-align:center}
+/* ---------- parcours (js/ui/parcours.js, views/parcours.js) */
+.parcours{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(280px,1fr);gap:16px;align-items:start;margin-bottom:16px}
+.parcours>.card{margin:0}
+@media (max-width:900px){.parcours{grid-template-columns:1fr}}
+.big-km{font-size:15px;margin:4px 0 8px}.big-km b{font-size:30px}
+.loops{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+button.loop{display:flex;gap:8px;align-items:center;text-align:left;width:100%}
+.spinner.sm{width:14px;height:14px;border-width:2px;display:inline-block;vertical-align:middle}

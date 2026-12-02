@@ -16,6 +16,11 @@
   const SIZES = { 0: 1, 1: 1, 2: 1, 3: 2, 4: 2, 5: 4, 6: 4, 8: 4, 9: 8, 10: 1, 11: 2, 12: 4, 13: 1 };
   function fitVal(dv, p, size, bt, le) {
     const t = bt & 0x1f, sz = SIZES[t];
+    if (t === 7) {                             // chaîne (noms des séances et des étapes)
+      let s = ''; for (let i = 0; i < size; i++) { const c = dv.getUint8(p + i); if (!c) break; s += String.fromCharCode(c); }
+      try { s = decodeURIComponent(escape(s)); } catch { /* pas de l'UTF-8 : gardé tel quel */ }
+      return s || null;
+    }
     if (!sz || size < sz) return null; // chaînes, tableaux, 64 bits : ignorés
     let v;
     switch (t) {
@@ -37,7 +42,8 @@
      les champs développeur (sautés) et plusieurs fichiers FIT mis bout à bout. */
   C.parseFIT = function (buf) {
     const dv = new DataView(buf), n = buf.byteLength;
-    const out = { fileType: null, sessions: [], laps: [], records: [] };
+    const out = { fileType: null, serial: null, created: null, sessions: [], laps: [], records: [],
+      workout: null, steps: [], schedule: [] };        // (séances planifiées : voir workout.js)
     let base = 0, files = 0;
     while (base + 12 <= n) {
       const hs = dv.getUint8(base), ds = dv.getUint32(base + 4, true);
@@ -81,9 +87,13 @@
   function fitMsg(g, m, out) {
     const div = (v, k) => v == null ? null : v / k;
     const sc = 180 / 2147483648;
-    if (g === 0) { if (m[0] != null && out.fileType == null) out.fileType = m[0]; }
+    if (g === 0) { if (m[0] != null && out.fileType == null) { out.fileType = m[0]; out.serial = m[3]; out.created = m[4]; } }
     else if (g === 18) out.sessions.push({ start: m[2], sport: m[5], sub: m[6], elapsed: div(m[7], 1000), timer: div(m[8], 1000), dist: div(m[9], 100), avgHr: m[16], maxHr: m[17], ascent: m[22] });
-    else if (g === 19) out.laps.push({ start: m[2], timer: div(m[8], 1000), elapsed: div(m[7], 1000), dist: div(m[9], 100), avgHr: m[15], maxHr: m[16] });
+    else if (g === 19) out.laps.push({ start: m[2], timer: div(m[8], 1000), elapsed: div(m[7], 1000), dist: div(m[9], 100), avgHr: m[15], maxHr: m[16], step: m[71] });
+    // séance planifiée (« workout »), ses étapes, et calendrier (« schedule ») — messages 26, 27, 28
+    else if (g === 26) out.workout = { sport: m[4], nSteps: m[6], name: m[8] };
+    else if (g === 27) out.steps.push({ idx: m[254], name: m[0], dtype: m[1], dval: m[2], ttype: m[3], tval: m[4], lo: m[5], hi: m[6], intensity: m[7] });
+    else if (g === 28) out.schedule.push({ serial: m[2], created: m[3], time: m[6] });
     else if (g === 20 && m[253] != null) {
       out.records.push({
         t: m[253] + C.FIT_EPOCH,
@@ -109,7 +119,8 @@
       devAscent: out.sessions.length === 1 ? s.ascent : null,
       // résumé calculé par la montre (sert au contrôle des chiffres, check.js)
       watch: out.sessions.length === 1 ? { dist: s.dist, timer: s.timer, elapsed: s.elapsed, avgHr: s.avgHr, maxHr: s.maxHr, ascent: s.ascent } : null,
-      laps: out.laps.filter(l => l.start != null && l.dist != null).map(l => ({ start: l.start + C.FIT_EPOCH, dur: l.timer ?? l.elapsed, dist: l.dist, hr: l.avgHr })),
+      // step : numéro de l'étape de la séance suivie (montre en mode « entraînement ») → prévu / réalisé
+      laps: out.laps.filter(l => l.start != null && l.dist != null).map(l => ({ start: l.start + C.FIT_EPOCH, dur: l.timer ?? l.elapsed, dist: l.dist, hr: l.avgHr, step: l.step })),
     };
   };
 
@@ -213,7 +224,7 @@
       id: 'a' + Math.round(start / 60000), start, file: fileName,
       name: raw.name || base || 'Sortie', isRun: raw.isRun, sportLabel: raw.sportLabel, isRace: false,
       ...A,
-      laps: (raw.laps || []).map(l => ({ start: l.start * 1000 - start, dur: l.dur, dist: l.dist, hr: l.hr })),
+      laps: (raw.laps || []).map(l => ({ start: l.start * 1000 - start, dur: l.dur, dist: l.dist, hr: l.hr, ...(l.step != null ? { step: l.step } : {}) })),
       devAscent: raw.devAscent ?? null,
       watch: raw.watch || null,
     };
@@ -240,6 +251,10 @@
         pts = kids(doc.documentElement, 'Trackpoint').map(e => ({ lat: kidNum(e, 'LatitudeDegrees'), lon: kidNum(e, 'LongitudeDegrees'), ele: kidNum(e, 'AltitudeMeters') }));
       }
     }
+    return C.routeResample(title, pts);
+  };
+  /* Points { lat, lon, ele } → parcours ré-échantillonné tous les 20 m (fichier importé ou tracé sur la carte) */
+  C.routeResample = function (title, pts) {
     pts = pts.filter(okGps);
     if (pts.length < 2) throw new Error('aucun tracé GPS dans ce fichier');
     // distance cumulée puis ré-échantillonnage tous les 20 m

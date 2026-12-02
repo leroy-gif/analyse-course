@@ -10,6 +10,8 @@
    3. Repères : bornes kilométriques et répétitions (marks).
    4. Survol lié aux courbes de la sortie (Charts.link) : la carte montre le point
       survolé sur une courbe, et inversement.
+   5. Traceur de parcours : onTap(lat, lon) au clic, Maps.update(id, {tracks, marks})
+      pour redessiner sans recadrer, Maps.viewState(id) pour la zone affichée.
    Utilisation : Maps.view({...}) renvoie le HTML ; Maps.bind() après insertion.
    ============================================================================= */
 'use strict';
@@ -41,9 +43,10 @@ const Maps = (() => {
      marks   : [{ lat, lon, label, kind: 'km' | 'rep' }]
      link    : { key, tip(p) } — survol lié aux courbes (p = indice dans l'activité)
      still   : vignette figée (fil d'activités) — ni zoom, ni déplacement, ni survol */
-  function view({ tracks, h = 320, heat = false, markers = true, bounds = null, still = false, marks = [], link = null }) {
+  function view({ tracks, h = 320, heat = false, markers = true, bounds = null, still = false, marks = [], link = null, onTap = null, keep = null }) {
     const id = 'map' + (seq++), layer = layerOf();
-    pending.push({ id, tracks, heat, markers, bounds, still, layer, marks, link });
+    // onTap(lat, lon) : clic / toucher sur la carte (traceur de parcours) ; keep : cadrage à reprendre { z, cx, cy }
+    pending.push({ id, tracks, heat, markers, bounds, still, layer, marks, link, onTap, keep });
     return `<div class="map${still ? ' still' : ''}" id="${id}" style="height:${h}px"><div class="tiles"></div><canvas></canvas><canvas class="ov"></canvas>
       ${still ? '' : `<div class="mapctl"><button data-z="1" title="Zoom avant">+</button><button data-z="-1" title="Zoom arrière">−</button></div>
       ${layer !== 'off' ? `<button class="maplayer" title="Changer de fond de carte">${layer === 'sat' ? 'Plan' : 'Satellite'}</button>` : ''}`}
@@ -58,8 +61,12 @@ const Maps = (() => {
     let z = 17; while (z > 2 && (wx(d, z) - wx(c, z) > W - 40 || wy(a, z) - wy(b, z) > H - 40)) z--;
     st.z = z; st.cx = (wx(c, z) + wx(d, z)) / 2; st.cy = (wy(a, z) + wy(b, z)) / 2;
   }
-  /* Position écran d'un point (lat, lon) pour l'état st */
+  /* Position écran d'un point (lat, lon) pour l'état st, et l'inverse */
   const screen = (st, el, la, lo) => [wx(lo, st.z) - (st.cx - el.clientWidth / 2), wy(la, st.z) - (st.cy - el.clientHeight / 2)];
+  function unproject(st, el, sx, sy) {
+    const W = TILE * 2 ** st.z, x = st.cx - el.clientWidth / 2 + sx, y = st.cy - el.clientHeight / 2 + sy;
+    return [Math.atan(Math.sinh(Math.PI * (1 - 2 * y / W))) * 180 / Math.PI, x / W * 360 - 180];
+  }
   /* Les couleurs « var(--x) » ne sont pas comprises par le canvas : on les résout */
   function colorResolver() {
     const css = getComputedStyle(document.documentElement), cache = new Map();
@@ -173,7 +180,8 @@ const Maps = (() => {
   function bind() {
     for (const st of pending) {
       const el = document.getElementById(st.id); if (!el) continue;
-      fit(st, el); draw(st);
+      if (st.keep) Object.assign(st, st.keep); else fit(st, el);
+      live.set(st.id, st); draw(st);
       if (st.still) continue;
       const zoom = (dz, mx, my) => { // zoom autour du point (mx, my)
         const nz = C.clamp(st.z + dz, 2, 18); if (nz === st.z) return;
@@ -196,7 +204,7 @@ const Maps = (() => {
       el.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') el.classList.remove('active'); });
       el.addEventListener('pointerdown', e => {
         if (e.target.closest('.mapctl,.maplayer')) return;
-        if (e.pointerType === 'mouse') { el.classList.add('active'); startDrag(st, el, e); return; }
+        if (e.pointerType === 'mouse') { el.classList.add('active'); startDrag(st, el, e); drag.tap = true; return; }
         // doigt : le 1er toucher « active » la carte (avant, la page défile normalement par-dessus)
         if (!el.classList.contains('active')) { el.classList.add('active'); if (st.pick) st.pick(e, 28); return; }
         e.preventDefault();
@@ -231,7 +239,10 @@ const Maps = (() => {
     drag.st.cx = drag.cx - (e.clientX - drag.x); drag.st.cy = drag.cy - (e.clientY - drag.y); draw(drag.st);
   });
   const endPointer = e => {
-    if (drag && drag.tap && drag.st.pick) drag.st.pick(e, 28);               // simple toucher : point du tracé
+    if (drag && drag.tap) {                                                  // clic / toucher sans glisser
+      if (drag.st.onTap) { const r = drag.el.getBoundingClientRect(); drag.st.onTap(...unproject(drag.st, drag.el, e.clientX - r.left, e.clientY - r.top)); }
+      else if (drag.st.pick && e.pointerType !== 'mouse') drag.st.pick(e, 28);   // doigt : point du tracé (la souris le montre au survol)
+    }
     fingers.delete(e.pointerId);
     if (fingers.size < 2) pinch = null;
     if (drag) drag.el.classList.remove('grab');
@@ -244,7 +255,15 @@ const Maps = (() => {
     if (e.pointerType === 'mouse') return;
     document.querySelectorAll('.map.active').forEach(m => { if (!m.contains(e.target)) m.classList.remove('active'); });
   }, true);
-  const reset = () => { pending = []; };
+  const reset = () => { pending = []; live.clear(); };
+  /* Cartes affichées : redessin sans recadrer (traceur), zone et cadrage visibles */
+  const live = new Map();
+  function update(id, patch) { const st = live.get(id); if (!st) return; Object.assign(st, patch); draw(st); }
+  function viewState(id) {
+    const st = live.get(id), el = document.getElementById(id); if (!st || !el) return null;
+    const [n, w] = unproject(st, el, 0, 0), [s, e] = unproject(st, el, el.clientWidth, el.clientHeight);
+    return { z: st.z, cx: st.cx, cy: st.cy, bbox: [s, w, n, e] };
+  }
 
   /* Zone principale pour la carte de chaleur : autour de la médiane des départs (30 km) */
   function heatTracks(list) {
@@ -258,5 +277,5 @@ const Maps = (() => {
     return { tracks, bounds: lats.length ? [q(lats, 0.02), q(lats, 0.98), q(lons, 0.02), q(lons, 0.98)] : null, count: near.length };
   }
   const setTileBase = b => { tileBase = b || null; };
-  return { view, bind, reset, slim, heatTracks, setTileBase };
+  return { view, bind, reset, slim, heatTracks, setTileBase, update, viewState };
 })();

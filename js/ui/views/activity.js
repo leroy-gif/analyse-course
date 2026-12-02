@@ -337,7 +337,7 @@ function viewActivity(id) {
   const w = a.weather;
   // sommaire : liens vers les sections présentes (ancres, sans changer de page)
   const sec = [['s-coach', 'Coach', a.isRun], ['s-courbes', 'Courbes', true], ['s-carte', 'Zones FC', m.hasHR],
-    ['s-zones', 'Zones d’allure', a.isRun], ['s-seance', m.intervals.reps.length ? 'Fractionné' : 'Course', m.intervals.reps.length || m.race],
+    ['s-zones', 'Zones d’allure', a.isRun], ['s-seance', a.isRun && Plan.forAct(a) ? 'Séance prévue' : m.intervals.reps.length ? 'Fractionné' : 'Course', m.intervals.reps.length || m.race || (a.isRun && Plan.forAct(a))],
     ['s-puissance', 'Puissance', !!m.power], ['s-foulee', 'Foulée', !!m.dyn.cad], ['s-segments', 'Segments', a.isRun && a.lat.length],
     ['s-details', 'Kilomètres', true], ['s-compare', 'Comparer', a.isRun], ['s-outils', 'Corriger / exporter', true]];
   const toc = `<nav class="toc" aria-label="Sections">${sec.filter(s => s[2]).map((s, k) => `<a href="javascript:void(0)" class="${k === 0 ? 'on' : ''}" onclick="document.querySelectorAll('.toc a').forEach(x=>x.classList.remove('on'));this.classList.add('on');document.getElementById('${s[0]}').scrollIntoView({behavior:'smooth'})">${s[1]}</a>`).join('')}</nav>`;
@@ -382,7 +382,7 @@ function viewActivity(id) {
       <p class="muted small note">Compare le rapport allure ajustée / FC de la 1<sup>re</sup> et de la 2<sup>e</sup> moitié. Sous 5 % sur une sortie régulière, l’endurance à cette allure est acquise.</p>` : ''}</div>` : ''}
   </div>
   <div id="s-zones"></div>${a.isRun ? paceZonesCard(a) : ''}
-  <div id="s-seance"></div>${intervalsCard(m)}${raceCard(a)}
+  <div id="s-seance"></div>${a.isRun ? Plan.activityCard(a) : ''}${intervalsCard(m)}${raceCard(a)}
   <div id="s-puissance"></div>${powerCard(a)}
   <div id="s-foulee"></div>${strideCard(m)}
   <div id="s-segments"></div>${a.isRun ? segmentsCard(a) : ''}

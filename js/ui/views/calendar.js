@@ -8,7 +8,7 @@ const KIND_LABEL = { footing: 'Footing', longue: 'Sortie longue', seuil: 'Tempo 
 const kindColor = a => a.isRun ? KIND_COL[a.m.kind ? a.m.kind.key : 'footing'] : 'var(--muted)';
 
 function viewCalendar() {
-  if (!acts.length) return emptyState();
+  if (!acts.length && !Plan.all().length) return emptyState();
   const now = new Date(), cur = sessionStorage.getItem('ac-cal') || `${now.getFullYear()}-${now.getMonth()}`;
   const [Y, M] = cur.split('-').map(Number);
   const first = new Date(Y, M, 1), last = new Date(Y, M + 1, 0);
@@ -20,6 +20,10 @@ function viewCalendar() {
   const mode = sessionStorage.getItem('ac-calmode') || 'journal';
   const maxDay = Math.max(5, ...[...byDay.values()].map(l => C.sum(l.map(a => a.m.dist)) / 1000));
   const tipOf = a => `<b>${esc(a.name)}</b><br>${a.isRun && a.m.kind ? esc(a.m.kind.label) + '<br>' : ''}${fKm(a.m.dist, 1)} km · ${fDur(a.m.moving)} · ${fPace(paceOf(a.m.dist, a.m.moving))} /km`;
+  // séances prévues (onglet Plan) pas encore réalisées : étiquette en pointillés
+  const PM = Plan.matches(), planned = new Map();
+  for (const p of Plan.all()) if (!PM.act.get(p.id)) { if (!planned.has(p.date)) planned.set(p.date, []); planned.get(p.date).push(p); }
+  const planChip = p => `<div class="chip plan-chip" onclick="location.hash='#/plan'" data-tip="${esc(`<b>Prévu : ${esc(p.w.name)}</b><br>≈ ${fDurHM(C.workoutSummary(p.w, PM.o).dur)}`)}">${esc(p.w.name)}</div>`;
   let rows = '', w = gridStart;
   while (w <= last.getTime()) {
     let cells = '', wkKm = 0, wkTime = 0;
@@ -32,6 +36,7 @@ function viewCalendar() {
         const km = C.sum(list.map(a => a.m.dist)) / 1000, size = km ? Math.round(18 + 46 * Math.sqrt(km / maxDay)) : 0, a0 = list.sort((x, y) => y.m.dist - x.m.dist)[0];
         inner = km ? `<div class="dot" style="width:${size}px;height:${size}px;background:${kindColor(a0)}" onclick="location.hash='#/sortie/${a0.id}'" data-tip="${esc(list.map(tipOf).join('<hr>'))}">${size >= 34 ? fNum(km, km < 10 ? 1 : 0) : ''}</div>` : '';
       } else inner = list.map(a => `<div class="chip" style="--c:${kindColor(a)}" onclick="location.hash='#/sortie/${a.id}'" data-tip="${esc(tipOf(a))}">${fKm(a.m.dist, 1)} km</div>`).join('');
+      inner += (planned.get(C.isoDate(day)) || []).map(planChip).join('');
       cells += `<td class="cal${mode === 'journal' ? ' j' : ''}${inMonth ? '' : ' out'}${day === C.dayKey(Date.now()) ? ' today' : ''}"><div class="dn">${dd.getDate()}</div>${inner}</td>`;
     }
     rows += `<tr>${cells}<td class="cal wk"><b>${fNum(wkKm, 1)} km</b><br><span class="muted small">${wkTime ? fDurHM(wkTime) : ''}</span></td></tr>`;
