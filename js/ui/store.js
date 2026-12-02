@@ -5,6 +5,9 @@
    • localStorage (JSON)      : profil, bilans, parcours, santé, discussion
    ============================================================================= */
 'use strict';
+/* Passage en arrière-plan (fenêtre invisible lancée par la tâche planifiée, voir js/ui/fond.js) :
+   page ouverte avec « #fond » (pywebview ne transmet pas « ?… » sur un fichier local). */
+const FOND = location.hash === '#fond';
 const Store = (() => {
   const dbp = new Promise((res, rej) => {
     const r = indexedDB.open('analyse-course', 1);

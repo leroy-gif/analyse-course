@@ -161,7 +161,9 @@ window.addEventListener('pywebviewready', async () => {
       toast(`<h3>Résultat ajouté</h3><p>${fresh.map(r => `${esc(r.label || 'Résultat')} : ${r.d} m en ${fDur(r.t)} (${fDate(r.date)})`).join('<br>')}<br>Prédictions recalculées.</p>`, 8000);
     }
   } catch (e) { console.warn(e); }
-  G.status = await G.api.garmin_status(); updateGarminBtn(); route();
-  if (G.status.connected && P.garminAuto !== false) await garminSync(null, true);
-  if (P.weather) fetchWeather();
+  try {
+    G.status = await G.api.garmin_status(); updateGarminBtn(); route();
+    if (G.status.connected && (P.garminAuto !== false || FOND)) await garminSync(null, true);
+    if (P.weather) await fetchWeather();
+  } finally { G.startupDone = true; }     // (attendu par le passage en arrière-plan, js/ui/fond.js)
 });

@@ -80,6 +80,9 @@ const Mobile = (() => {
     const o = await open(buf, password, password ? null : await savedKeyFor(parse(buf)));
     if (o.needPassword) return o;
     const { f, key, plain } = o;
+    // contrôle AVANT d'effacer quoi que ce soit : le contenu déchiffré doit être une sauvegarde gzip de l'appli
+    const p = new Uint8Array(plain, 0, 2);
+    if (p[0] !== 0x1f || p[1] !== 0x8b) throw new Error('Contenu inattendu : mets à jour l’appli du PC puis réessaie.');
     // les données du PC remplacent entièrement celles de l'iPhone
     await Store.clear();
     for (const k of Object.keys(localStorage)) if (k.startsWith('ac-')) localStorage.removeItem(k);
@@ -132,7 +135,10 @@ const Mobile = (() => {
     catch (e) { askPassword(e.message); }
   }
   function done() { location.replace(location.pathname + '#/'); location.reload(); }
-  function fail(e) { screen(`<div class="card"><p class="bad"><b>${esc(e.message || String(e))}</b></p></div>${welcomeHtml()}`); }
+  function fail(e) {
+    const back = hasData() ? '<p><button onclick="location.reload()">← Retour à mes données</button></p>' : '';
+    screen(`<div class="card"><p class="bad"><b>${esc(e.message || String(e))}</b></p>${back}</div>${welcomeHtml()}`);
+  }
   function busy(msg) { screen(`<div class="loading"><div class="spinner"></div><p class="muted">${esc(msg)}</p></div>`); }
   function askPassword(err) {
     screen(`<div class="m-hero"><div class="m-logo">🏃</div><h1>Mot de passe</h1>

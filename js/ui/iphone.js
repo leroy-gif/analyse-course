@@ -58,7 +58,7 @@ const IPhoneBook = (() => {
   }
   async function setPdf(on) { st = await G.api.iphone_set_pdf(on); route(); if (on) publish(true); }
   /* appelé après chaque recalcul : une mise à jour groupée au plus une fois par minute */
-  const schedule = () => { if (st && st.configured) { clearTimeout(timer); timer = setTimeout(() => publish(false), DELAY); } };
+  const schedule = () => { if (st && st.configured && !FOND) { clearTimeout(timer); timer = setTimeout(() => publish(false), DELAY); } };
 
   /* ------------------------------------------------------------ 3. réglages */
   async function chooseFolder() { const r = await G.api.iphone_choose_folder(); if (r && r.folder) { $('#ipFolder').value = r.folder; } }
@@ -99,22 +99,46 @@ const IPhoneBook = (() => {
         <p class="small muted">Dossier : <code>${esc(s.folder || '')}</code></p>
         ${s.error ? `<p class="bad small">Dernière mise à jour impossible : ${esc(s.error)}</p>` : ''}
         <p class="flex"><button class="primary" ${busy ? 'disabled' : ''} onclick="IPhoneBook.publish(true)">${busy ? 'Mise à jour…' : 'Mettre à jour maintenant'}</button><span class="right"></span><button class="link" onclick="IPhoneBook.disable()">désactiver</button></p>
+        ${autoBlock()}
         <details><summary class="small">Changer de dossier ou de mot de passe</summary>${form(s)}</details>`}
       <h3>Sur l’iPhone</h3>
       ${s.site ? `<div class="flex" style="align-items:flex-start">${s.siteQr ? `<div class="qr">${s.siteQr}</div>` : ''}<div>
         <ol class="small"><li>Scanne ce code avec l’appareil photo (ou ouvre <code>${esc(s.site)}</code> dans <b>Safari</b>).</li>
-        <li>Touche <b>Partager</b> ⬆ puis <b>« Sur l’écran d’accueil »</b> : l’appli Analyse Course apparaît avec ton icône.</li>
+        <li>Touche <b>Partager</b> ⬆ puis <b>« Sur l’écran d’accueil »</b>, avec <b>« Ouvrir en tant qu’app web »</b> activé. Si l’icône rouvre Safari : bandeau orange <b>« Installer l’appli »</b> → installation par profil.</li>
         <li>Dans l’appli : <b>Ouvrir mes données</b> → ${cloud} → « Analyse Course.acdata », puis ton mot de passe (demandé une seule fois).</li>
         <li>Après une nouvelle sortie : bouton <b>↻</b> en haut de l’appli, puis le même fichier.</li></ol></div></div>`
         : '<p class="small muted">L’adresse de l’appli iPhone apparaîtra ici une fois l’appli mise en ligne.</p>'}
       ${s.pdf !== false ? `<p class="small">Carnet PDF : appli <b>Fichiers</b> → ${cloud} → « Analyse Course.pdf », puis le mot de passe.</p>` : ''}
       <p class="muted small note">Sécurité : fichiers chiffrés en AES-256 ; iCloud/OneDrive ne stockent que des fichiers illisibles sans ton mot de passe, et l’appli en ligne ne contient que du code (aucune donnée) : le déchiffrement se fait sur l’iPhone. Choisis un mot de passe long (une phrase), car un fichier volé pourrait être attaqué hors ligne. Sur ce PC, le mot de passe est protégé par Windows (lisible seulement depuis ta session) pour les mises à jour automatiques ; rien n’est gardé en clair.</p></div>`;
   }
+  let readyResolve; const ready = new Promise(r => { readyResolve = r; });
   async function init() {
-    st = await G.api.iphone_status();
-    if (st.configured) schedule();         // carnet rafraîchi peu après l'ouverture (nouvelles sorties Garmin…)
-    if (location.hash === '#/profil') route();
+    try {
+      st = await G.api.iphone_status();
+      bg = await G.api.background_status();
+      if (st.configured && !FOND) schedule();   // carnet rafraîchi peu après l'ouverture (nouvelles sorties Garmin…)
+      if (location.hash === '#/profil') route();
+    } finally { readyResolve(); }
   }
   window.addEventListener('pywebviewready', async () => { for (let i = 0; i < 50 && !G.api; i++) await new Promise(r => setTimeout(r, 100)); if (G.api) init(); });
-  return { card, publish, schedule, setup, chooseFolder, disable, build, setPdf };
+
+  /* ------------------------------------------------------------ 4. mise à jour en arrière-plan (backend/fond.py)
+     Tâche planifiée Windows : synchro Garmin + fichiers iPhone sans ouvrir l'appli. */
+  let bg = null;
+  async function setAuto(on) {
+    const hours = +($('#ipHours') ? $('#ipHours').value : 2) || 2;
+    bg = on ? await G.api.background_enable(hours) : await G.api.background_disable();
+    if (bg && bg.error) toast(`<h3>Mise à jour automatique</h3><p class="bad">${esc(bg.error)}</p>`, 0);
+    route();
+  }
+  function autoBlock() {
+    const b = bg || {};
+    const t = iso => iso ? new Date(iso).toLocaleString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '–';
+    return `<h3>Mise à jour automatique (sans ouvrir l’appli)</h3>
+      <label class="check"><input type="checkbox" ${b.enabled ? 'checked' : ''} onchange="IPhoneBook.setAuto(this.checked)"> Récupérer les sorties Garmin et mettre à jour l’iPhone en arrière-plan</label>
+      <div class="form"><label>Toutes les<select id="ipHours" onchange="if(${!!b.enabled})IPhoneBook.setAuto(true)">${[1, 2, 3, 4, 6].map(h => `<option value="${h}" ${(b.hours || 2) === h ? 'selected' : ''}>${h} h</option>`).join('')}</select></label></div>
+      ${b.enabled ? `<p class="small muted">Dernier passage : ${t(b.last)}${b.last && b.lastResult ? ` <span class="warn">(code ${b.lastResult})</span>` : ''} · prochain : ${t(b.next)}</p>` : ''}
+      <p class="muted small note">Tâche planifiée de Windows : 2 min après l’ouverture de ta session, puis à intervalle régulier, tant que le PC est allumé. Invisible (aucune fenêtre), sans IA ; si l’appli est déjà ouverte, c’est elle qui s’en charge. PC éteint ou en veille : rien ne se met à jour.</p>`;
+  }
+  return { card, publish, schedule, setup, chooseFolder, disable, build, setPdf, setAuto, ready: () => ready, status: () => st };
 })();

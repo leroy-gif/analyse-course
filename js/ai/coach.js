@@ -107,6 +107,6 @@ function aiBilanStart(k) {
 /* Démarrage : état de l'IA locale */
 window.addEventListener('pywebviewready', async () => {
   for (let i = 0; i < 50 && !G.api; i++) await new Promise(r => setTimeout(r, 100));
-  if (!G.api) return;
+  if (!G.api || FOND) return;            // arrière-plan : ne pas démarrer Ollama
   AI.status = await G.api.ai_status(); route();
 });

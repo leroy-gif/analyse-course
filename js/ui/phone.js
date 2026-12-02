@@ -91,6 +91,6 @@ const PhoneAccess = (() => {
       <details><summary class="small">Changer le code PIN ou l’adresse secrète</summary>${pinForm}<p><button class="link" onclick="PhoneAccess.newCode()">changer l’adresse secrète</button></p></details>`}
       <p class="muted small note">Sécurité : appareils du réseau local et de Tailscale uniquement (le reste d’Internet est refusé), adresse secrète, code PIN haché (jamais stocké en clair), 5 essais puis blocage 15 min, session de 30 jours révocable. La première fois, Windows demande d’autoriser Python sur le réseau : accepte pour les <b>réseaux privés</b>. Le PC doit rester allumé avec l’appli ouverte.</p></div>`;
   }
-  window.addEventListener('pywebviewready', async () => { for (let i = 0; i < 50 && !G.api; i++) await new Promise(r => setTimeout(r, 100)); if (G.api) init(); });
+  window.addEventListener('pywebviewready', async () => { for (let i = 0; i < 50 && !G.api; i++) await new Promise(r => setTimeout(r, 100)); if (G.api && !FOND) init(); });
   return { toggle, publish, schedule, newCode, setPin, revoke, refresh, card, snapshot };   // snapshot : aussi pour le carnet iPhone (iphone.js)
 })();
