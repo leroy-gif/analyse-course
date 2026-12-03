@@ -133,7 +133,8 @@ const Parcours = (() => {
       const r = await withElevation(pts); r.name = name;
       const list = Routes.all(), packed = Routes.pack(r); list.push(packed); Routes.save(list);
       sessionStorage.setItem('ac-route', packed.id);
-      toast(`<h3>Parcours enregistré ✓</h3><p>${esc(name)} — ${fNum(r.total / 1000, 2)} km${r.hasEle ? `, D+ ${Math.round(climb(r.pts))} m` : ''}. <a href="#/predictions">Prédire mon temps ›</a></p>`, 8000);
+      toast(`<h3>Parcours enregistré ✓</h3><p>${esc(name)} — ${fNum(r.total / 1000, 2)} km${r.hasEle ? `, D+ ${Math.round(climb(r.pts))} m` : ''}. <a href="#/predictions">Prédire mon temps ›</a></p>
+        <p>Vers la montre : ${G.status && G.status.connected ? `<button onclick="Parcours.sendGarmin('${packed.id}')">${Icons.i('watch')} Garmin</button> ` : ''}<button onclick="Parcours.sendUsb('${packed.id}')">USB</button></p>`, 12000);
     } catch (e) { toast(`<h3>Parcours</h3><p class="bad">${esc(e.message)}</p>`, 0); }
     finally { S.busy = ''; refresh(); }
   }
@@ -150,6 +151,33 @@ const Parcours = (() => {
     else { const pts = points(); if (pts.length < 2) return; S.busy = 'Ajout du relief…'; refresh(); try { r = await withElevation(pts); } finally { S.busy = ''; refresh(); } name = ($('#prName') && $('#prName').value.trim()) || 'Parcours'; }
     saveBlob(`${C.asciiName(name).replace(/[^A-Za-z0-9]+/g, '_') || 'parcours'}.gpx`, new Blob([gpx(name, r.pts)], { type: 'application/gpx+xml' }));
   }
+  /* ------------------------------------------------------------ 5. vers la montre
+     a) Garmin Connect : le GPX devient un parcours favori → la montre le reçoit à sa synchro ;
+     b) USB : fichier « parcours » .fit dans GARMIN\NewFiles, importé au débranchement.
+     Sur la montre : Courir → Navigation → Parcours. */
+  const routeOf = id => { const x = Routes.all().find(q => q.id === id); return x ? { x, r: Routes.unpack(x) } : null; };
+  const fileBase = name => C.asciiName(name).replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 40) || 'Parcours';
+  async function sendGarmin(id) {
+    const o = routeOf(id); if (!o) return;
+    const old = o.x.garmin && o.x.garmin.courseId;
+    if (old && !confirm(`« ${o.x.name} » est déjà sur Garmin Connect. Le remplacer par cette version ?`)) return;
+    toast('<h3>Garmin</h3><p>Envoi du parcours…</p>', 0);
+    const r = await G.api.garmin_send_course(gpx(o.x.name, o.r.pts), C.asciiName(o.x.name) || 'Parcours', old || null);
+    if (r.error) return toast(`<h3>Garmin</h3><p class="bad">${esc(r.error)}</p>`, 0);
+    const list = Routes.all(), it = list.find(q => q.id === id); if (it) { it.garmin = { courseId: r.courseId, favorite: r.favorite, date: Date.now() }; Routes.save(list); }
+    toast(`<h3>Parcours envoyé ✓</h3><p>« ${esc(o.x.name)} » est dans tes parcours Garmin Connect${r.favorite ? ' (favori)' : ''}. Synchronise ta montre : il sera dans Courir → Navigation → Parcours.${r.favorite ? '' : ' <span class="warn">Il n’a pas pu être mis en favori : fais-le dans Garmin Connect pour qu’il aille sur la montre.</span>'}</p>`, 10000);
+    route();
+  }
+  async function sendUsb(id) {
+    const o = routeOf(id); if (!o) return;
+    toast('<h3>Montre USB</h3><p>Recherche de la montre et copie…</p>', 0);
+    const v = currentVdot(), pace = v ? C.timeForVdot(o.r.total, v) / o.r.total * 1000 : 330;   // partenaire virtuel à ton allure prédite
+    const fit = C.routeToCourseFIT(o.x.name, o.r.pts, { pace });
+    const r = await G.api.usb_push([{ name: fileBase(o.x.name) + '.fit', data: await blobToB64(new Blob([fit])) }]);
+    if (r.error) return toast(`<h3>Montre USB</h3><p class="bad">${esc(r.error)}</p>`, 0);
+    toast(`<h3>Montre USB ✓</h3><p>« ${esc(o.x.name)} » copié sur ${esc(r.devices.join(', '))}. Éjecte la montre : elle l’importe au débranchement (Courir → Navigation → Parcours).</p>`, 9000);
+  }
+
   /* parcours enregistré → sur la carte (pour le modifier ou le regarder) */
   function load(id) {
     const x = Routes.all().find(q => q.id === id); if (!x) return;
@@ -183,5 +211,5 @@ const Parcours = (() => {
     S.mapId = html.match(/id="(map\d+)"/)[1];
     return html;
   }
-  return { S, tap, undo, clear, closeLoop, setFollow, proposeLoops, pickLoop, save, exportGpx, load, loadOsm, points, length, mapHtml, home, network, LOOP_COL };
+  return { S, tap, undo, clear, closeLoop, setFollow, proposeLoops, pickLoop, save, exportGpx, sendGarmin, sendUsb, load, loadOsm, points, length, mapHtml, home, network, LOOP_COL };
 })();

@@ -4,7 +4,7 @@
    ============================================================================= */
 'use strict';
 function viewParcours() {
-  const S = Parcours.S, app = isApp(), pts = Parcours.points(), len = Parcours.length(pts);
+  const S = Parcours.S, app = isApp(), garmin = app && G.status && G.status.connected, pts = Parcours.points(), len = Parcours.length(pts);
   const routes = Routes.all();
   // chemins OSM déjà gardés pour la zone : chargés une fois à l'ouverture (sans téléchargement)
   if (app && !S.osmTried) setTimeout(() => Parcours.loadOsm(false), 0);
@@ -23,7 +23,7 @@ function viewParcours() {
         <p class="flex"><button onclick="Parcours.undo()" ${S.wp.length ? '' : 'disabled'}>↶ Annuler</button><button onclick="Parcours.closeLoop()" ${S.wp.length > 1 ? '' : 'disabled'}>⟲ Revenir au départ</button><button class="link" onclick="Parcours.clear()" ${S.wp.length ? '' : 'disabled'}>Effacer</button></p>
         ${pts.length > 1 ? `<div class="form"><label>Nom<input id="prName" placeholder="ex. Boucle des crêtes"></label></div>
         <p class="flex">${app ? `<button class="primary" onclick="Parcours.save()" ${S.busy ? 'disabled' : ''}>Enregistrer</button>` : ''}<button onclick="Parcours.exportGpx()">Exporter en GPX</button></p>
-        <p class="muted small">Enregistré, il apparaît dans <a href="#/predictions">Prédictions</a> (temps prévu avec le relief, allure à chaque km). Le GPX s’importe dans Garmin Connect (Entraînement → Parcours) pour le suivre sur la montre.</p>` : ''}</div>
+        <p class="muted small">Enregistré, il apparaît dans <a href="#/predictions">Prédictions</a> (temps prévu avec le relief, allure à chaque km). ${app ? 'Ensuite, envoie-le à ta montre depuis « Mes parcours » (Garmin ou USB).' : 'Le GPX s’importe dans Garmin Connect (Entraînement → Parcours) pour le suivre sur la montre.'}</p>` : ''}</div>
       <div class="card"><h2>Boucle proposée</h2>
         <div class="flex"><label style="margin:0">Distance <input id="prKm" class="ed-n" value="${fNum(S.target, 0)}"> km</label><button class="primary" onclick="Parcours.proposeLoops()" ${S.busy ? 'disabled' : ''}>Proposer 3 boucles</button></div>
         <p class="muted small">Départ : ${S.wp.length ? 'le point D' : 'ton départ habituel (ou clique sur la carte pour en choisir un)'}. Les boucles évitent de repasser par les mêmes rues et préfèrent les chemins que tu connais.</p>
@@ -41,6 +41,9 @@ function viewParcours() {
           <td class="r nowrap"><button class="link" onclick="Parcours.load('${x.id}')">Afficher</button>
           <button class="link" onclick="sessionStorage.setItem('ac-route','${x.id}');location.hash='#/predictions'">Prédire</button>
           <button class="link" onclick="Parcours.exportGpx('${x.id}')">GPX</button>
-          ${app ? `<button class="link" onclick="delRoute('${x.id}')" title="Supprimer">${Icons.i('trash')}</button>` : ''}</td></tr>`; }).join('')}</table>`
+          ${app ? `${garmin ? `<button class="link" onclick="Parcours.sendGarmin('${x.id}')" title="${x.garmin ? 'Déjà dans tes parcours Garmin Connect (renvoyer)' : 'Ajouter à tes parcours Garmin Connect : la montre le reçoit à sa synchro'}">${Icons.i('watch')} Garmin${x.garmin ? ' ✓' : ''}</button>` : ''}
+          <button class="link" onclick="Parcours.sendUsb('${x.id}')" title="Montre branchée en USB : copie dans GARMIN\\NewFiles">USB</button>
+          <button class="link" onclick="delRoute('${x.id}')" title="Supprimer">${Icons.i('trash')}</button>` : ''}</td></tr>`; }).join('')}</table>
+      ${app ? `<p class="muted small note">Vers la montre : « Garmin » ajoute le parcours à tes parcours Garmin Connect, en favori, et ta montre le reçoit à sa prochaine synchronisation. « USB » le copie sur la montre branchée, qui l’importe au débranchement. Sur la montre : Courir → Navigation → Parcours (guidage et profil d’altitude).</p>` : ''}`
       : `<div class="empty" style="padding:18px"><div class="empty-ic">${Icons.kind('longue')}</div><b>Aucun parcours enregistré</b><p class="muted">Trace-en un sur la carte ci-dessus, ou importe le GPX d’une course dans Prédictions.</p></div>`}</div>`;
 }

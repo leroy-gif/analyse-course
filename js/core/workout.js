@@ -152,6 +152,36 @@
     return fitFile(b.a);
   };
 
+  /* Parcours pour la montre (fichier FIT « course », type 6) : la montre le guide (Navigation →
+     Parcours) avec le profil d'altitude. pts = [{ lat, lon, ele?, d (m, cumulée) }] ;
+     pace = allure du partenaire virtuel (s/km) qui sert à horodater les points. */
+  const semi = deg => Math.round(deg * 2147483648 / 180);
+  C.routeToCourseFIT = function (name, pts, { pace = 330, created = 0, serial = 1 } = {}) {
+    if (!pts || pts.length < 2) throw new Error('parcours vide');
+    const b = new Bytes(), t0 = created || Math.round(Date.now() / 1000 - C.FIT_EPOCH);
+    const hasEle = pts.some(p => Number.isFinite(p.ele) && p.ele !== 0);
+    const tAt = p => t0 + Math.round(p.d / 1000 * pace);
+    const first = pts[0], last = pts[pts.length - 1], total = last.d;
+    let up = 0, down = 0;
+    for (let i = 1; i < pts.length; i++) { const dz = (pts[i].ele || 0) - (pts[i - 1].ele || 0); if (dz > 0) up += dz; else down -= dz; }
+    fileId(b, 6, serial, t0);
+    b.u8(0x41, 0, 0).u16(31).u8(2, 4, 1, 0, 5, 32, 7);                                          // « course » : sport, nom
+    b.u8(0x01, 1).str(name || 'Parcours', 32);
+    b.u8(0x42, 0, 0).u16(19).u8(11, 253, 4, 134, 2, 4, 134, 3, 4, 133, 4, 4, 133, 5, 4, 133, 6, 4, 133, 7, 4, 134, 8, 4, 134, 9, 4, 134, 21, 2, 132, 22, 2, 132);   // « lap »
+    const dur = tAt(last) - t0;
+    b.u8(0x02).u32(tAt(last)).u32(t0).u32(semi(first.lat)).u32(semi(first.lon)).u32(semi(last.lat)).u32(semi(last.lon))
+      .u32(dur * 1000).u32(dur * 1000).u32(Math.round(total * 100)).u16(hasEle ? Math.round(up) : 0xFFFF).u16(hasEle ? Math.round(down) : 0xFFFF);
+    b.u8(0x43, 0, 0).u16(21).u8(4, 253, 4, 134, 0, 1, 0, 1, 1, 0, 4, 1, 2);                    // « event » : départ / arrivée
+    b.u8(0x03).u32(t0).u8(0, 0, 0);
+    b.u8(0x44, 0, 0).u16(20).u8(hasEle ? 5 : 4, 253, 4, 134, 0, 4, 133, 1, 4, 133, 5, 4, 134, ...(hasEle ? [2, 2, 132] : []));   // « record »
+    for (const p of pts) {
+      b.u8(0x04).u32(tAt(p)).u32(semi(p.lat)).u32(semi(p.lon)).u32(Math.round(p.d * 100));
+      if (hasEle) b.u16(C.clamp(Math.round(((p.ele || 0) + 500) * 5), 0, 0xFFFE));
+    }
+    b.u8(0x03).u32(tAt(last)).u8(0, 4, 0);
+    return fitFile(b.a);
+  };
+
   /* ---------------------------------------------------------- 4. Garmin Connect (JSON) */
   const GC_STEP = { warmup: [1, 'warmup'], cooldown: [2, 'cooldown'], run: [3, 'interval'], recovery: [4, 'recovery'], rest: [5, 'rest'] };
   C.workoutToGarmin = function (w, opts = {}) {
