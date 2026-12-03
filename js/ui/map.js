@@ -130,14 +130,15 @@ const Maps = (() => {
       const t = st.tracks[0]; let i = 0; while (i < t.lat.length && Number.isNaN(t.lat[i])) i++;
       let j = t.lat.length - 1; while (j > 0 && Number.isNaN(t.lat[j])) j--;
       const dot = (k, c) => { const [x, y] = screen(st, el, t.lat[k], t.lon[k]); g.beginPath(); g.arc(x, y, 6, 0, 7); g.fillStyle = c; g.fill(); g.lineWidth = 2; g.strokeStyle = '#fff'; g.stroke(); };
-      if (i < j) { dot(j, css.getPropertyValue('--crit').trim()); dot(i, css.getPropertyValue('--goodfill').trim()); }
+      if (i < j) { dot(j, '#1a1a1a'); dot(i, css.getPropertyValue('--goodfill').trim()); }   // départ vert, arrivée noire (comme Strava)
     }
-    g.font = '600 10.5px system-ui, "Segoe UI", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    for (const mk of st.marks) {                                        // bornes km (blanches) et répétitions (accent)
-      const [x, y] = screen(st, el, mk.lat, mk.lon), rep = mk.kind === 'rep', r = mk.label.length > 2 ? 11 : 9;
-      g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = rep ? st.accent : '#fff'; g.fill();
-      g.lineWidth = 1.5; g.strokeStyle = rep ? '#fff' : 'rgba(0,0,0,.55)'; g.stroke();
-      g.fillStyle = rep ? '#fff' : '#222'; g.fillText(mk.label, x, y + 0.5);
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    for (const mk of st.marks) {                                        // bornes km (petites, discrètes) et répétitions (accent)
+      const [x, y] = screen(st, el, mk.lat, mk.lon), rep = mk.kind === 'rep', r = rep ? (mk.label.length > 2 ? 11 : 9) : (mk.label.length > 2 ? 9 : 7.5);
+      g.font = rep ? '600 10.5px system-ui, "Segoe UI", sans-serif' : '600 9px system-ui, "Segoe UI", sans-serif';
+      g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = rep ? st.accent : 'rgba(255,255,255,.95)'; g.fill();
+      g.lineWidth = 1; g.strokeStyle = rep ? '#fff' : 'rgba(0,0,0,.28)'; g.stroke();
+      g.fillStyle = rep ? '#fff' : '#555'; g.fillText(mk.label, x, y + 0.5);
     }
   }
   function draw(st) {

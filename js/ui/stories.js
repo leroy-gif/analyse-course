@@ -28,7 +28,7 @@ const Stories = (() => {
     if (r.prs && r.prs.length) S.push({ kicker: 'Tes meilleurs passages', list: r.prs.slice(0, 5).map(p => [p.l, fDur(p.dur)]) });
     const fav = (r.kinds || []).slice().sort((x, y) => y.n - x.n)[0];
     S.push({ kicker: 'Tes habitudes', big: WEEKDAYS[r.favDay], sub: `ton jour préféré, le plus souvent vers ${r.favHour} h${fav ? ` · surtout du ${(KIND_LABEL[fav.key] || fav.key).toLowerCase()}` : ''}` });
-    S.push({ kicker: 'Bravo !', big: `${fNum(r.km, 0)} km`, title: `en ${Y}`, sub: 'À l’année prochaine 🏃' });
+    S.push({ kicker: 'Bravo !', big: `${fNum(r.km, 0)} km`, title: `en ${Y}`, sub: 'À l’année prochaine !' });
     return S.map((s, i) => ({ ...s, bg: BG[i % BG.length] }));
   }
 
@@ -72,7 +72,7 @@ const Stories = (() => {
       g.strokeStyle = 'rgba(0,0,0,.2)'; g.lineWidth = 22; g.lineJoin = g.lineCap = 'round'; g.stroke();
       g.strokeStyle = '#fff'; g.lineWidth = 12; g.stroke();
     }
-    g.globalAlpha = 0.75; g.font = `600 34px ${FONT}`; g.fillText('🏃 Analyse Course', 90, H - 90); g.globalAlpha = 1;
+    g.globalAlpha = 0.75; g.font = `600 34px ${FONT}`; g.fillText('ANALYSE COURSE', 90, H - 90); g.globalAlpha = 1;
   }
   function wrap(g, text, x, y, maxW, lh) {
     let line = '';
@@ -91,7 +91,7 @@ const Stories = (() => {
       <div class="st-frame"><div class="st-bars">${slides.map(() => '<i><b></b></i>').join('')}</div>
         <canvas width="${W}" height="${H}"></canvas>
         <div class="st-tap left" onclick="Stories.go(-1)"></div><div class="st-tap right" onclick="Stories.go(1)"></div>
-        <div class="st-tools"><button onclick="Stories.save()" title="Enregistrer / partager cet écran">⤓</button><button onclick="Stories.close()" title="Fermer">✕</button></div></div></div>`);
+        <div class="st-tools"><button onclick="Stories.save()" title="Enregistrer / partager cet écran">${Icons.i('download')}</button><button onclick="Stories.close()" title="Fermer">✕</button></div></div></div>`);
     st = { Y: +Y, slides, k: 0 };
     addEventListener('keydown', onKey);
     show(0);

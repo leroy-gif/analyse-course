@@ -56,13 +56,13 @@ function viewPlan() {
     const rows = ps.map(p => planRow(p, M, est(p), app, garmin)).join('');
     return `<div class="card tight${w === wk0 ? ' plan-now' : ''}"><div class="flex pad"><h2 style="margin:0">Semaine du ${fDate(w, { day: 'numeric', month: 'long' })}</h2>
         <span class="muted small">prévu ${fNum(planned / 1000, 1)} km · fait ${fNum(done / 1000, 1)} km · ${ps.filter(p => M.act.get(p.id)).length}/${ps.length} séance(s)</span><span class="right"></span>
-        ${app && future ? `${garmin ? `<button onclick="Plan.sendGarmin(${ids})" title="Place les séances à venir dans ton calendrier Garmin Connect">⌚ Envoyer à Garmin</button>` : ''}
+        ${app && future ? `${garmin ? `<button onclick="Plan.sendGarmin(${ids})" title="Place les séances à venir dans ton calendrier Garmin Connect">${Icons.i('watch')} Envoyer à Garmin</button>` : ''}
         <button onclick="Plan.sendUsb(${ids})" title="Montre branchée en USB : copie dans GARMIN\\NewFiles">USB</button>` : ''}</div>
       <table class="plan">${rows}</table></div>`;
   }).join('');
   const more = list.length > [...weeks.values()].flat().length || showAll
     ? `<p><button class="link" onclick="sessionStorage.setItem('ac-plan-all','${showAll ? '0' : '1'}');route()">${showAll ? 'Seulement les semaines proches' : `Tout le plan (${list.length} séances)`}</button></p>` : '';
-  return `${head}${tiles}${blocks || '<div class="card"><p class="muted">Aucune séance ces semaines-ci.</p></div>'}${more}
+  return `${head}${tiles}${blocks || emptyBox(Icons.i('target'), 'Aucune séance ces semaines-ci', 'Les séances plus lointaines sont dans « Tout le plan ».')}${more}
     <p class="muted small note">Prévu / réalisé : la séance est associée à ta sortie du même jour. Le détail étape par étape demande que la séance ait été lancée depuis la montre (chaque étape = un tour). « Envoyer à Garmin » place la séance dans ton calendrier Garmin Connect : la montre la reçoit à sa prochaine synchronisation.</p>`;
 }
 
@@ -70,11 +70,11 @@ function planRow(p, M, est, app, garmin) {
   const a = M.act.get(p.id), cmp = M.cmp.get(p.id), st = C.planState(p.date, cmp || null, C.isoDate(Date.now()));
   const [label, cls] = PLAN_STATE[st];
   const day = fDate(Date.parse(p.date + 'T12:00'), { weekday: 'short', day: 'numeric' });
-  const g = p.garmin, gTxt = !g ? '⌚' : g.stale ? '⌚ ↻' : '⌚ ✓';
+  const g = p.garmin, gTxt = Icons.i('watch') + (!g ? '' : g.stale ? ' ↻' : ' ✓');
   return `<tr class="${st === 'aujourdhui' ? 'today' : ''}"><td class="nowrap">${day}</td>
     <td><details><summary><b>${esc(p.w.name)}</b> <span class="muted small">≈ ${fDurHM(est.dur)} · ${fNum(est.dist / 1000, 1)} km</span></summary>
       ${Plan.stepsHtml(p.w)}${cmp ? Plan.compareHtml(p, cmp) : ''}</details></td>
     <td class="nowrap"><span class="${cls}">${label}${cmp && cmp.score != null ? ` ${cmp.score} %` : ''}</span>${a ? `<br><a class="small" href="#/sortie/${a.id}">${fKm(a.m.dist, 1)} km · ${fDur(a.m.moving)}</a>` : ''}</td>
     ${app ? `<td class="r nowrap">${garmin && !a ? `<button class="link" title="${!g ? 'Envoyer au calendrier Garmin' : g.stale ? 'Modifiée : renvoyer' : 'Déjà envoyée (renvoyer)'}" onclick="Plan.sendGarmin(['${p.id}'])">${gTxt}</button>` : ''}
-      <button class="link" title="Fichier .fit" onclick="Plan.download('${p.id}')">⬇</button><button class="link" title="Modifier" onclick="Plan.edit('${p.id}')">✎</button><button class="link" title="Supprimer" onclick="Plan.remove('${p.id}')">🗑</button></td>` : ''}</tr>`;
+      <button class="link" title="Fichier .fit" onclick="Plan.download('${p.id}')">${Icons.i('download')}</button><button class="link" title="Modifier" onclick="Plan.edit('${p.id}')">${Icons.i('pencil')}</button><button class="link" title="Supprimer" onclick="Plan.remove('${p.id}')">${Icons.i('trash')}</button></td>` : ''}</tr>`;
 }

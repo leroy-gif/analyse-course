@@ -122,7 +122,7 @@ ${Sum.now()}`;
     const h = history(), j = jobFor('chat', 'live'), un = aiUnavailable();
     const bubble = m => `<div class="msg ${m.role}">${m.role === 'user' ? esc(m.content) : md(m.content)}${m.tools && m.tools.length ? `<div class="muted small">données consultées : ${esc(m.tools.join(', '))}</div>` : ''}</div>`;
     const ideas = ['Est-ce que je progresse en endurance ?', 'Comment s’est passée ma dernière séance de fractionné ?', 'Suis-je prêt pour mon objectif ?', 'Que faire cette semaine ?', 'Ma charge d’entraînement est-elle raisonnable ?'];
-    return `<div class="card"><div class="flex"><h2 style="margin:0">💬 Discuter avec le coach</h2><span class="right"></span>${h.length ? '<button class="link" onclick="Chat.clear()">effacer</button>' : ''}</div>
+    return `<div class="card"><div class="flex"><h2 style="margin:0">${Icons.i('coach')} Discuter avec le coach</h2><span class="right"></span>${h.length ? '<button class="link" onclick="Chat.clear()">effacer</button>' : ''}</div>
       <div id="chatLog" class="chatlog">${h.map(bubble).join('')}
         ${j ? `<div class="msg assistant" data-ai="chat:live"><div class="ai-text">${j.text ? md(j.text) : `<p class="muted">${esc(j.phase)}</p>`}</div><div class="flex end"><span class="ai-phase muted small">${esc(j.phase || '')}</span><button onclick="aiStop('${j.id}')">Arrêter</button></div></div>` : ''}
         ${!h.length && !j ? `<p class="muted">Pose une question sur ton entraînement. Le coach consulte tes données (sorties, progression, records, santé) avant de répondre.</p>

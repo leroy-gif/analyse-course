@@ -90,7 +90,7 @@ const Replay = (() => {
         hud.innerHTML = `<b>${fDur(tau)}</b><span><i class="dot" style="background:${COL_ME}"></i>${fShort(me.a.start)}</span><span><i class="dot" style="background:${COL_PR}"></i>record</span>
           <span class="${gap >= 0 ? 'ok' : 'bad'}">${gap === 0 ? 'à égalité' : `${Math.abs(gap)} m ${gap > 0 ? 'devant' : 'derrière'}`}</span>`;
       },
-      onEnd: () => { const d = me.time - pr.time; hud.innerHTML += ` <span>· ${d <= 0 ? '🏆 nouveau record !' : `record plus rapide de ${fDur(d)}`}</span>`; } });
+      onEnd: () => { const d = me.time - pr.time; hud.innerHTML += ` <span>· ${d <= 0 ? Icons.i('trophy') + ' nouveau record !' : `record plus rapide de ${fDur(d)}`}</span>`; } });
   }
   return { play, speed, controls, race, stop };
 })();

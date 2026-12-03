@@ -51,6 +51,27 @@
     }
   };
 
+  /* ---------------------------------------- titre automatique (façon « Course du matin » de Strava)
+     Seulement si le nom est celui du fichier (« S13_2_fractionne ») ou un nom générique de montre.
+     Les noms choisis par le coureur ou par Garmin (« Huy - Côtes 10x30s ») ne sont jamais touchés. */
+  const GENERIC = /^(course( à pied)?|running|run|activit[ée]|sortie|trail|treadmill running|course sur tapis)$/i;
+  const GARMIN_DEFAULT = /^(.+?)\s+(course à pied|running|course sur tapis|trail running|trail)$/i;   // « Huy Course à pied » : ville + sport
+  C.placeOf = a => { const m = GARMIN_DEFAULT.exec((a.name || '').trim()); return m ? m[1].trim() : null; };
+  C.isPlainName = a => {
+    const n = (a.name || '').trim();
+    if (!n || GENERIC.test(n) || GARMIN_DEFAULT.test(n)) return true;
+    const base = (a.file || '').replace(/\.(fit|gpx|tcx)(\.gz)?$/i, '');
+    return !!base && n === base;
+  };
+  const KIND_TITLE = { footing: 'Footing', longue: 'Sortie longue', seuil: 'Séance de seuil', fractionne: 'Fractionné', course: 'Course', acceleration: 'Footing et accélérations' };
+  const WEEKDAY = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
+  C.autoTitle = a => {
+    const d = new Date(a.start), h = d.getHours();
+    const moment = h < 5 ? 'de nuit' : h < 11 ? 'matin' : h < 14 ? 'midi' : h < 18 ? 'après-midi' : h < 22 ? 'soir' : 'de nuit';
+    const what = a.isRun ? (a.m && a.m.kind && KIND_TITLE[a.m.kind.key]) || 'Course' : a.sportLabel || 'Activité';
+    return `${what} du ${WEEKDAY[d.getDay()]} ${moment}`;
+  };
+
   /* --------------------------------------- forme / fatigue / fraîcheur */
   C.loadSeries = function (runs, days, endMs) {
     if (!runs.length) return [];

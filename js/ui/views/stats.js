@@ -42,7 +42,7 @@ function viewStats() {
     <div class="card"><h2>Trophées <span class="muted small normal">${ach.filter(x => x.got).length} / ${ach.length}</span></h2>
       ${trophiesGrid(ach)}</div>`;
 }
-const trophiesGrid = ach => `<div class="trophies">${ach.map(x => `<div class="trophy${x.got ? '' : ' locked'}"${x.a && x.a.id ? ` onclick="location.hash='#/sortie/${x.a.id}'"` : ''}><span>${x.icon}</span><div><b>${esc(x.title)}</b><br><span class="muted small">${x.got ? (x.date ? fDate(x.date, { day: 'numeric', month: 'short', year: 'numeric' }) : '') : esc(x.detail)}</span></div></div>`).join('')}</div>`;
+const trophiesGrid = ach => `<div class="trophies">${ach.map(x => `<div class="trophy${x.got ? '' : ' locked'}"${x.a && x.a.id ? ` onclick="location.hash='#/sortie/${x.a.id}'"` : ''}><span class="tr-ic">${Icons.trophy(x.icon)}</span><div><b>${esc(x.title)}</b><br><span class="muted small">${x.got ? (x.date ? fDate(x.date, { day: 'numeric', month: 'short', year: 'numeric' }) : '') : esc(x.detail)}</span></div></div>`).join('')}</div>`;
 
 /* ------------------------------------------------------------- carte de chaleur (groupe Cartes) */
 function viewHeat() {
@@ -55,5 +55,5 @@ function viewHeat() {
   return `<div class="flex"><h1>Carte de chaleur</h1><span class="right"></span>
       <span class="range">${PERIODS.map(([v, l]) => `<button class="${v === k ? 'primary' : ''}" onclick="sessionStorage.setItem('ac-heat','${v}');route()">${l}</button>`).join('')}</span></div>
     <p class="sub">${heat.count || 0} sortie(s) autour de ta zone principale. Plus un chemin est lumineux, plus tu y passes souvent.${P.mapStyle === 'off' ? ' Active le fond de carte dans Profil et réglages pour voir les rues.' : ''}</p>
-    <div class="card tight">${heat.tracks.length ? Maps.view({ tracks: heat.tracks, heat: true, h: 620, bounds: heat.bounds }) : '<p class="muted pad">Pas de sortie avec GPS sur cette période.</p>'}</div>`;
+    ${heat.tracks.length ? `<div class="card tight">${Maps.view({ tracks: heat.tracks, heat: true, h: 620, bounds: heat.bounds })}</div>` : emptyBox(Icons.i('mountain'), 'Pas de sortie avec GPS sur cette période', 'Choisis une autre période ci-dessus.')}`;
 }

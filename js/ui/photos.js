@@ -100,7 +100,7 @@ const Photos = (() => {
     document.body.insertAdjacentHTML('beforeend', `<div id="lightbox" onclick="if(event.target===this)Photos.closeView()">
       <img src="${l[k].mini}" alt=""><div class="lb-tools">${k > 0 ? `<button onclick="Photos.view('${actId}','${l[k - 1].id}')">←</button>` : ''}
       <span>${k + 1} / ${l.length}</span>${k < l.length - 1 ? `<button onclick="Photos.view('${actId}','${l[k + 1].id}')">→</button>` : ''}
-      ${typeof Mobile === 'undefined' ? `<button onclick="Photos.remove('${id}')" title="Supprimer">🗑</button>` : ''}<button onclick="Photos.closeView()">✕</button></div></div>`);
+      ${typeof Mobile === 'undefined' ? `<button onclick="Photos.remove('${id}')" title="Supprimer">${Icons.i('trash')}</button>` : ''}<button onclick="Photos.closeView()">✕</button></div></div>`);
     onkey = e => { if (e.key === 'Escape') closeView(); else if (e.key === 'ArrowLeft' && k > 0) view(actId, l[k - 1].id); else if (e.key === 'ArrowRight' && k < l.length - 1) view(actId, l[k + 1].id); };
     addEventListener('keydown', onkey);
     const f = await tx('full', 'readonly', s => s.get(id)).catch(() => null);

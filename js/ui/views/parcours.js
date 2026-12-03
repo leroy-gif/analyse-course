@@ -41,6 +41,6 @@ function viewParcours() {
           <td class="r nowrap"><button class="link" onclick="Parcours.load('${x.id}')">Afficher</button>
           <button class="link" onclick="sessionStorage.setItem('ac-route','${x.id}');location.hash='#/predictions'">Prédire</button>
           <button class="link" onclick="Parcours.exportGpx('${x.id}')">GPX</button>
-          ${app ? `<button class="link" onclick="delRoute('${x.id}')">🗑</button>` : ''}</td></tr>`; }).join('')}</table>`
-      : '<p class="muted">Aucun parcours enregistré. Ceux importés dans Prédictions (GPX de course) apparaissent aussi ici.</p>'}</div>`;
+          ${app ? `<button class="link" onclick="delRoute('${x.id}')" title="Supprimer">${Icons.i('trash')}</button>` : ''}</td></tr>`; }).join('')}</table>`
+      : `<div class="empty" style="padding:18px"><div class="empty-ic">${Icons.kind('longue')}</div><b>Aucun parcours enregistré</b><p class="muted">Trace-en un sur la carte ci-dessus, ou importe le GPX d’une course dans Prédictions.</p></div>`}</div>`;
 }

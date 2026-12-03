@@ -66,7 +66,7 @@ Structure (titres en gras) :
 **Points d'attention** — 1 à 3 puces.
 **Pour la suite** — 1 ou 2 conseils précis pour les prochains jours (type de séance, allure ou FC cible).`;
 function aiRunCard(a) {
-  return `<div class="card ai-card"><h2>🤖 Analyse du coach <span class="muted small normal">— IA locale, rien ne quitte ton PC</span></h2>
+  return `<div class="card ai-card"><h2>${Icons.i('coach')} Analyse du coach <span class="muted small normal">— IA locale, rien ne quitte ton PC</span></h2>
     ${aiBox('run', a.id, a.ai, `aiRunStart('${a.id}')`)}
     <p class="muted small note">Les chiffres viennent de l’appli ; l’IA les commente et peut se tromper dans ses conseils.</p></div>`;
 }

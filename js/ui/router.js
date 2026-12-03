@@ -72,6 +72,23 @@ function countUp(root) {
     requestAnimationFrame(step);
   }
 }
+/* Explications discrètes (comme Strava : peu de texte à l'écran) : chaque paragraphe « note »
+   d'une carte devient un petit ⓘ à côté du titre (survol / toucher). Ceux qui contiennent un lien
+   ou un bouton restent visibles. */
+function compactNotes(root) {
+  for (const p of root.querySelectorAll('.card p.note')) {
+    if (p.querySelector('a,button,input,select')) continue;
+    const h = p.closest('.card').querySelector('h2'); if (!h) continue;
+    const old = h.querySelector('button.info');                 // plusieurs notes dans une carte : un seul ⓘ
+    if (old) old.dataset.tip += '<hr>' + p.innerHTML;
+    else {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'info'; b.setAttribute('aria-label', 'Explication'); b.textContent = 'i';
+      b.dataset.tip = p.innerHTML; h.appendChild(b);
+    }
+    p.remove();
+  }
+}
 let lastHash = null;
 function route() {
   const h = location.hash || '#/';
@@ -87,10 +104,14 @@ function route() {
   const app = $('#app');
   app.innerHTML = (h.startsWith('#/sortie/') ? '' : subnav(h)) + html;
   app.classList.remove('appear'); void app.offsetWidth; app.classList.add('appear');   // petit fondu à chaque page
+  compactNotes(app);
   Charts.bindCharts(); Maps.bind();
   if (h !== lastHash) { countUp(app); lastHash = h; }        // seulement en arrivant sur la page (pas à chaque rafraîchissement)
 }
 async function start() {
+  // logo et pictos de la barre du haut (dessinés : js/ui/icons.js)
+  $('#brandLogo').innerHTML = Icons.logo();
+  document.querySelectorAll('#side [data-ic]').forEach(b => b.insertAdjacentHTML('afterbegin', Icons.i(b.dataset.ic) + ' '));
   $('#nav').innerHTML = GROUPS.map(g => `<a href="${g[2][0]}" data-g="${g[0]}" title="${g[0]}"><svg viewBox="0 0 24 24">${ICON[g[1]]}</svg><span>${g[0]}</span></a>`).join('');
   // menu « Importer ▾ » : se referme après un choix ou un clic ailleurs
   addEventListener('click', e => { for (const d of document.querySelectorAll('details.menu[open]')) if (!d.contains(e.target) || e.target.closest('button')) d.open = false; });

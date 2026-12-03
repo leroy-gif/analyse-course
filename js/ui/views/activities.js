@@ -46,8 +46,8 @@ function thumbCard(a) {
   return `<article class="thumb card" onclick="location.hash='#/sortie/${a.id}'">
     <div class="th-map">${a.lat.length ? Maps.view({ tracks: [Maps.slim(a)], h: 140, still: true, markers: false }) : `<div class="th-nomap" style="color:${kindColor(a)}">${icon}</div>`}</div>
     <div class="th-body">
-      <div class="th-title"><span style="color:${kindColor(a)}">${icon}</span><b>${esc(a.name)}</b>${medals ? `<span class="th-medal" title="${medals} record(s)">${Icons.medal(1)}</span>` : ''}${Photos.of(a.id).length ? `<span class="muted small" title="photos">📷 ${Photos.of(a.id).length}</span>` : ''}</div>
-      <div class="muted small">${fDate(a.start, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}${a.isRun && m.kind ? ' · ' + esc(m.kind.label) : ''}</div>
+      <div class="th-title"><span style="color:${kindColor(a)}">${icon}</span><b>${esc(a.name)}</b>${medals ? `<span class="th-medal" title="${medals} record(s)">${Icons.medal(1)}</span>` : ''}${Photos.of(a.id).length ? `<span class="muted small" title="photos">${Icons.i('camera')} ${Photos.of(a.id).length}</span>` : ''}</div>
+      <div class="muted small">${fDate(a.start, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}${a.place ? ' · ' + esc(a.place) : ''}${a.isRun && m.kind ? ' · ' + esc(m.kind.label) : ''}</div>
       <div class="th-stats"><div><b>${fKm(m.dist, 1)}</b><span>km</span></div><div><b>${fPace(paceOf(m.dist, m.moving))}</b><span>/km</span></div><div><b>${fDur(m.moving)}</b><span>temps</span></div></div>
       ${speedSpark(a)}
     </div></article>`;
@@ -76,7 +76,7 @@ function viewList() {
   <div class="card tight"><table class="acts">
   <tr>${th('date', 'Date', false)}${th('name', 'Nom', false)}${th('kind', 'Type', false)}${th('dist', 'Distance')}${th('time', 'Durée')}${th('pace', 'Allure')}${th('hr', 'FC moy')}${th('up', 'D+')}${th('load', 'Charge')}<th>Course/test</th><th></th></tr>
   ${list.slice(0, 500).map(a => { const m = a.m; return `<tr class="click" onclick="if(!event.target.closest('input,button'))location.hash='#/sortie/${a.id}'">
-    <td>${fDate(a.start)}</td><td>${esc(a.name)}${a.isRun ? '' : ` <span class="pill">${esc(a.sportLabel)}</span>`}${a.ai ? ' <span title="Analyse du coach disponible">🤖</span>' : ''}${a.note && a.note.rpe ? ` <span class="muted small" title="Effort ressenti">RPE ${a.note.rpe}</span>` : ''}</td>
+    <td>${fDate(a.start)}</td><td>${esc(a.name)}${a.isRun ? '' : ` <span class="pill">${esc(a.sportLabel)}</span>`}${a.ai ? ` <span class="muted" title="Analyse du coach disponible">${Icons.i('coach')}</span>` : ''}${a.note && a.note.rpe ? ` <span class="muted small" title="Effort ressenti">RPE ${a.note.rpe}</span>` : ''}</td>
     <td class="small">${a.isRun && m.kind ? `<span class="swb" style="background:${kindColor(a)}"></span>${esc(m.kind.label)}` : ''}</td>
     <td class="r">${fKm(m.dist)} km</td><td class="r">${fDur(m.moving)}</td><td class="r">${fPace(paceOf(m.dist, m.moving))}</td>
     <td class="r">${m.avgHr ? Math.round(m.avgHr) : '–'}</td><td class="r">${m.ascent != null ? Math.round(m.ascent) + ' m' : '–'}</td>

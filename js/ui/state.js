@@ -26,6 +26,8 @@ function recompute() {
     if (F.synth) { AUTO.vdot = F.synth; PV = C.profileValues(P, AUTO); for (const a of acts) if (!a.m.hasHR) a.m = C.analyze(a, PV); }
   }
   C.classifyAll(runs);   // (classifyAll après le 2e passage : la cardio de fitnessAt ignore le fractionné)
+  // « Fractionné du mercredi matin » plutôt qu'un nom de fichier ou « Huy Course à pied » (la ville est gardée à part)
+  for (const a of acts) if (C.isPlainName(a)) { const pl = C.placeOf(a); if (pl) a.place = pl; a.name = C.autoTitle(a); }
   C.runAchievements(runs);
   applyThreshold();
   if (typeof PhoneAccess !== 'undefined') PhoneAccess.schedule(); // pages du téléphone à republier

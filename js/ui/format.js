@@ -33,6 +33,10 @@ const fDateTime = ms => new Date(ms).toLocaleString('fr-FR', { weekday: 'long', 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const isoDate = C.isoDate;
 
+/* Écran vide soigné : picto (Icons), titre, phrase, action éventuelle (HTML) */
+function emptyBox(icon, title, text, action = '') {
+  return `<div class="card empty"><div class="empty-ic">${icon}</div><b>${title}</b><p class="muted">${text}</p>${action}</div>`;
+}
 /* Petite tuile « chiffre clé » (k = titre, v = valeur, n = note, tip = info-bulle) */
 function tile(k, v, n = '', tip = '') {
   return `<div class="tile"${tip ? ` data-tip="${esc(tip)}"` : ''}><div class="k">${k}</div><div class="v">${v}</div>${n ? `<div class="n">${n}</div>` : ''}</div>`;

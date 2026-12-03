@@ -63,10 +63,11 @@ function viewSegments() {
           ${byDate.length >= 2 ? Charts.lineChart({ xs: byDate.map(e => e.a.start), series: [{ ys: byDate.map(e => e.time), color: 'var(--s1)', label: 'Temps', fmt: fDur }], invert: true, yFmt: fDur, xFmt: fShort, tipX: x => fDate(x), dots: true, h: 170 }) : ''}</div>
       </div>
       ${ef.length ? `<table><tr><th>#</th><th>Date</th><th class="r">Temps</th><th class="r">Allure</th><th class="r">FC moy</th><th>Sortie</th></tr>
-        ${ef.slice(0, 25).map((e, k) => `<tr class="click" onclick="location.hash='#/sortie/${e.a.id}'"><td>${k === 0 ? '🏆' : k + 1}</td><td>${fDate(e.a.start)}</td><td class="r"><b>${fDur(e.time)}</b></td><td class="r">${fPace(e.pace)}</td><td class="r">${e.hr ? Math.round(e.hr) : '–'}</td><td>${esc(e.a.name)}</td></tr>`).join('')}</table>` : ''}
+        ${ef.slice(0, 25).map((e, k) => `<tr class="click" onclick="location.hash='#/sortie/${e.a.id}'"><td>${k === 0 ? Icons.i('trophy') : k + 1}</td><td>${fDate(e.a.start)}</td><td class="r"><b>${fDur(e.time)}</b></td><td class="r">${fPace(e.pace)}</td><td class="r">${e.hr ? Math.round(e.hr) : '–'}</td><td>${esc(e.a.name)}</td></tr>`).join('')}</table>` : ''}
     </div>`;
   }
-  return `<h1>Segments</h1><p class="sub">Tes portions de parcours favorites, avec ton classement contre toi-même. Crée-en depuis la page d’une sortie (« Créer un segment ») ou ajoute les côtes repérées automatiquement.</p>
+  return `<h1>Segments</h1><p class="sub">Tes portions de parcours favorites, avec ton classement contre toi-même.</p>
+    ${!list.length ? emptyBox(Icons.i('trophy'), 'Pas encore de segment', 'Crée-en un depuis la page d’une sortie (onglet Segments), ou ajoute une des côtes repérées automatiquement ci-dessous.') : ''}
     ${list.length ? `<div class="card tight"><table><tr><th>Segment</th><th class="r">Longueur</th><th class="r">Pente</th><th class="r">Passages</th><th class="r">Record</th><th class="r">Dernier</th></tr>
       ${list.map(s => { const ef = Segs.efforts(s), last = ef.length ? ef.reduce((x, y) => y.a.start > x.a.start ? y : x) : null;
         return `<tr class="click${sel && s.id === sel.id ? ' sel' : ''}" onclick="sessionStorage.setItem('ac-seg','${s.id}');route()"><td>${esc(s.name)}</td><td class="r">${fKm(s.len, 2)} km</td><td class="r">${s.grade != null ? fNum(s.grade * 100, 1) + ' %' : '–'}</td>

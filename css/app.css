@@ -473,3 +473,56 @@ svg text.band-l{font-size:10.5px;opacity:.75}
 #lightbox img{max-width:94vw;max-height:84vh;border-radius:8px;box-shadow:0 8px 40px rgba(0,0,0,.5)}
 .lb-tools{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);display:flex;gap:8px;align-items:center;color:#fff;font-size:14px}
 .lb-tools button{background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:99px;min-width:40px;height:40px}
+/* ===================================================================== RENDU « PRO » (sobriété façon Strava)
+   2. explications repliées dans un ⓘ (router.js : compactNotes) */
+button.info{display:inline-grid;place-items:center;width:18px;height:18px;padding:0;margin-left:8px;vertical-align:2px;border-radius:50%;
+  border:1px solid var(--axis);background:none;color:var(--muted);font:italic 700 11px/1 Georgia,serif;cursor:help}
+button.info:hover{border-color:var(--ink2);color:var(--ink);background:none}
+#tip{max-width:360px}/* 5-7. en-tête d'une sortie : 3 gros chiffres, ligne secondaire, faits marquants, commentaire */
+.act-top{display:flex;align-items:center;gap:6px}
+.act-info .act-title{font-size:28px;margin:4px 0 6px;letter-spacing:-.4px}
+.act-desc{margin:0 0 10px;font-size:15px;color:var(--ink)}
+.act-info .big-stats{grid-template-columns:repeat(3,minmax(0,1fr));border-bottom:0;padding-bottom:4px}
+.act-info .bs b{font-size:34px}
+.sec-stats{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;font-size:13.5px;color:var(--ink2);padding:8px 0 12px;border-bottom:1px solid var(--grid)}
+.sec-stats b{color:var(--ink);font-family:var(--font-num);font-weight:600;font-size:15px}
+.sec-stats i{color:var(--axis);font-style:normal}
+.highlights{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.highlights li{display:flex;gap:10px;align-items:center;font-size:14px}
+.hl-ic{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--surface);color:var(--ink2);flex:none}
+.hl-ic .medal-ic{width:22px;height:22px}
+.fc-desc{margin:-4px 0 10px 52px;color:var(--ink)}
+@media(max-width:700px){.fc-desc{margin-left:0}.act-info .bs b{font-size:28px}}/* 3-4. orange réservé à l'essentiel ; pictos et logo dessinés */
+.range button.primary{background:var(--ink);border-color:var(--ink);color:var(--card)}     /* boutons de choix : neutres */
+.range button.primary:hover:not(:disabled){filter:none;background:var(--ink)}
+.brand .logo{background:var(--accent)} .brand .logo .logo-svg{width:20px;height:20px}
+.m-logo .logo-svg{width:46px;height:46px}
+.m-mark{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:6px;background:var(--accent);vertical-align:-5px}.m-mark .logo-svg{width:15px;height:15px}
+.trophy>span.tr-ic{font-size:inherit;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--card);color:var(--ink2);flex:none}
+.trophy>span.tr-ic .ic{width:22px;height:22px}.trophy>span.tr-ic .medal-ic{width:28px;height:28px}
+.alert>span .ic{width:18px;height:18px}
+.menu-list button .ic,.side-actions .ic{color:var(--ink2)}/* 8. carte épurée : plan pâle et peu saturé (le tracé ressort), satellite intact */
+.map:not(.sat) .tiles img:not(.relief){filter:saturate(.35) brightness(1.06) contrast(.92)}/* 9. espacements sur une grille de 8 px, titres de cartes identiques partout */
+.card{padding:20px 22px;margin-bottom:16px}
+.card.tight{padding:16px 6px}
+.card h2,.card.side h2{font-size:16px;font-weight:650;margin:0 0 14px;letter-spacing:-.1px}
+.tiles{gap:12px;margin-bottom:16px}
+.sub{margin:0 0 24px}
+h1{font-size:26px;font-weight:700}
+.grid2{gap:16px}
+/* 10. tableaux en listes aérées (en-têtes discrets, lignes fines, pas de quadrillage) */
+th{font-size:11.5px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);border-bottom:1px solid var(--grid);padding:8px 10px}
+td{padding:11px 10px;border-bottom:1px solid var(--grid)}
+tr:last-child td{border-bottom:0}
+table.small td,table.small th{padding-top:7px;padding-bottom:7px}
+tr.click:hover td{background:var(--surface)}
+tr.sel td{background:color-mix(in srgb,var(--accent) 7%,transparent)}
+.card.tight table td:first-child,.card.tight table th:first-child{padding-left:16px}
+.card.tight table td:last-child,.card.tight table th:last-child{padding-right:16px}
+td.cal,td.cal.wk{border-bottom:1px solid var(--grid)}        /* (le calendrier garde sa grille) */
+/* 11. écrans vides : picto, titre, phrase, action */
+.empty{text-align:center;padding:36px 24px}
+.empty-ic{display:inline-grid;place-items:center;width:56px;height:56px;border-radius:50%;background:var(--surface);color:var(--ink2);margin-bottom:10px}
+.empty-ic .ic{width:28px;height:28px}
+.empty b{display:block;font-size:16px;margin-bottom:4px}
+.empty p{margin:0 auto 14px;max-width:460px}

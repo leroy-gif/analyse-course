@@ -150,7 +150,7 @@ const Mobile = (() => {
   }
   function busy(msg) { screen(`<div class="loading"><div class="spinner"></div><p class="muted">${esc(msg)}</p></div>`); }
   function askPassword(err) {
-    screen(`<div class="m-hero"><div class="m-logo">🏃</div><h1>Mot de passe</h1>
+    screen(`<div class="m-hero"><div class="m-logo">${Icons.logo()}</div><h1>Mot de passe</h1>
       <p class="sub">Celui choisi sur le PC (Profil → Version iPhone). Il n’est demandé qu’une fois : ensuite l’iPhone garde la clé.</p></div>
       <div class="card"><form onsubmit="event.preventDefault();Mobile.submitPassword()">
         <input id="mPwd" type="password" autocomplete="current-password" placeholder="Mot de passe" style="width:100%;font-size:17px;padding:10px">
@@ -185,7 +185,7 @@ const Mobile = (() => {
   const viewInstall = () => `<h1>Installer l’appli</h1>${standalone() ? '<div class="card"><p>✓ L’appli est déjà installée : tu l’as ouverte depuis son icône.</p></div>' : installHtml()}`;
   function welcomeHtml() {
     const install = needInstall() ? installHtml() : '';
-    return `<div class="m-hero"><div class="m-logo">🏃</div><h1>Analyse Course</h1>
+    return `<div class="m-hero"><div class="m-logo">${Icons.logo()}</div><h1>Analyse Course</h1>
       <p class="sub">Tes sorties, tes courbes et tes prédictions, sur ton iPhone.</p></div>
       ${install}
       <div class="card"><h2>Ouvrir mes données</h2>
@@ -200,13 +200,13 @@ const Mobile = (() => {
   function header() {
     const m = Store.kv.get(META, {}), age = Date.now() - (m.date || 0);
     const h = document.createElement('header'); h.id = 'mhead';
-    h.innerHTML = `<span class="m-brand">🏃 Analyse Course</span><span class="m-age ${age > 3 * C.DAY ? 'warn' : 'muted'}">données du ${when(m.date)}</span>
-      ${hasGarmin() ? '<button class="m-sync m-garmin" title="Nouvelles sorties depuis Garmin (sans le PC)" onclick="Mobile.garmin()">⌚</button>' : ''}
+    h.innerHTML = `<span class="m-brand"><span class="m-mark">${Icons.logo()}</span> Analyse Course</span><span class="m-age ${age > 3 * C.DAY ? 'warn' : 'muted'}">données du ${when(m.date)}</span>
+      ${hasGarmin() ? '<button class="m-sync m-garmin" title="Nouvelles sorties depuis Garmin (sans le PC)" onclick="Mobile.garmin()">' + Icons.i('watch') + '</button>' : ''}
       <button class="m-sync" title="Mettre à jour (choisir le fichier dans iCloud)" onclick="Mobile.pickFile()">↻</button>`;
     document.body.prepend(h);
     if (needInstall()) {                       // encore dans Safari : rappel pour installer l'icône
       const b = document.createElement('a'); b.className = 'm-install'; b.href = '#/installer';
-      b.textContent = '📲 Installer l’appli sur l’écran d’accueil ›';
+      b.textContent = 'Installer l’appli sur l’écran d’accueil ›';
       h.after(b);
     }
   }
@@ -268,7 +268,7 @@ const Mobile = (() => {
   function offerPaste() {
     const t = +localStorage.getItem(GWAIT) || 0;
     if (!t || Date.now() - t > 20 * 60000) return;
-    toast(`<h3>Sorties Garmin</h3><p><button class="primary m-big" onclick="Mobile.paste()">📋 Coller les sorties</button></p>
+    toast(`<h3>Sorties Garmin</h3><p><button class="primary m-big" onclick="Mobile.paste()">Coller les sorties</button></p>
       <p class="small muted">iOS demande ensuite de confirmer : touche « Coller ».</p>`, 0);
   }
   async function paste() {
@@ -283,9 +283,9 @@ const Mobile = (() => {
   }
   async function usePasted(text) {
     closeModal();
-    if (!text || !text.startsWith('ACGARMIN1')) return toast('<h3>Garmin</h3><p>Le presse-papiers ne contient pas de sorties Garmin : relance <b>⌚ Garmin</b>.</p>', 0);
+    if (!text || !text.startsWith('ACGARMIN1')) return toast('<h3>Garmin</h3><p>Le presse-papiers ne contient pas de sorties Garmin : relance <b>Garmin</b> (bouton montre en haut).</p>', 0);
     let res;
-    try { res = JSON.parse(text.slice(text.indexOf('\n') + 1)); } catch { return toast('<h3>Garmin</h3><p class="bad">Contenu illisible : relance ⌚ Garmin.</p>', 0); }
+    try { res = JSON.parse(text.slice(text.indexOf('\n') + 1)); } catch { return toast('<h3>Garmin</h3><p class="bad">Contenu illisible : relance la récupération Garmin.</p>', 0); }
     localStorage.removeItem(GWAIT);
     if (res.error) return toast(`<h3>Garmin : échec</h3><p class="bad">${esc(res.error)}</p>`, 0);
     const list = res.activities || [];
@@ -313,13 +313,13 @@ const Mobile = (() => {
     if (!hasGarmin()) return `<div class="card"><h2>Garmin depuis l’iPhone</h2>
       <p class="small">Récupère tes nouvelles sorties directement depuis Garmin, <b>sans le PC</b>. À activer une fois sur le PC : <b>Profil → Version iPhone → « Garmin depuis l’iPhone »</b>, puis touche ↻ ici pour recharger les données.</p></div>`;
     return `<div class="card"><h2>Garmin depuis l’iPhone</h2>
-      <p><button class="primary m-big" onclick="Mobile.garmin()">⌚ Récupérer mes sorties Garmin</button></p>
+      <p><button class="primary m-big" onclick="Mobile.garmin()">${Icons.i('watch')} Récupérer mes sorties Garmin</button></p>
       ${last ? `<p class="small muted">Dernière récupération : ${when(last.date)} (${last.n} sortie(s)).</p>` : ''}
       ${waiting ? `<p class="small muted">${waiting} sortie(s) ajoutée(s) ici, en attente du PC (elles restent quand tu mets à jour les données).</p>` : ''}
       <details ${last ? '' : 'open'}><summary class="small"><b>À faire une fois</b> : installer le script</summary>
         <ol class="small"><li>Installe l’appli gratuite <a href="${SCRIPTABLE}"><b>Scriptable</b></a> et ouvre-la une fois.</li>
           <li>Le PC y dépose tout seul le script « Analyse Course Garmin » (via iCloud Drive) à sa prochaine mise à jour. Sinon : <button onclick="Mobile.copyScript()">Copier le script</button>, puis dans Scriptable <b>+</b> → coller → nomme-le <b>« Analyse Course Garmin »</b>.</li>
-          <li>Touche <b>⌚ Récupérer</b> : Scriptable s’ouvre (la 1re fois iOS demande « Ouvrir dans Scriptable ? » → Ouvrir), puis reviens ici et touche <b>Coller les sorties</b>.</li></ol>
+          <li>Touche <b>Récupérer mes sorties Garmin</b> : Scriptable s’ouvre (la 1re fois iOS demande « Ouvrir dans Scriptable ? » → Ouvrir), puis reviens ici et touche <b>Coller les sorties</b>.</li></ol>
         <p class="small muted">Ta montre doit d’abord avoir synchronisé la sortie avec l’appli Garmin Connect. Tout passe directement entre l’iPhone et Garmin ; la connexion est gardée dans le trousseau de l’iPhone.</p></details></div>`;
   }
 

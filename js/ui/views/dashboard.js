@@ -24,7 +24,7 @@ function emptyState() {
 }
 
 /* ------------------------------------------------------------- briques */
-const LEVEL = { alerte: ['⛔', 'bad'], attention: ['⚠', 'warn'], info: ['ℹ', 'muted'] };
+const LEVEL = { alerte: [Icons.i('stop'), 'bad'], attention: [Icons.i('alert'), 'warn'], info: [Icons.i('info'), 'muted'] };
 function alertsCard(list) {
   if (!list.length) return `<div class="card side"><h2>Points de vigilance</h2><p class="ok small">✓ Rien à signaler : charge, intensité et récupération sont dans les clous.</p></div>`;
   return `<div class="card side"><h2>Points de vigilance</h2>${list.map(x => `<div class="alert"><span class="${LEVEL[x.level][1]}">${LEVEL[x.level][0]}</span><div><b>${esc(x.title)}</b><br><span class="small">${esc(x.text)}</span></div></div>`).join('')}</div>`;
@@ -63,7 +63,7 @@ function weekCard() {
     ${P.volGoals && P.volGoals.week ? `<div class="gauge" style="margin:-4px 0 12px" title="objectif de la semaine"><div style="width:${Math.min(100, tot / P.volGoals.week * 100)}%;background:${tot >= P.volGoals.week ? 'var(--goodfill)' : 'var(--accent)'}"></div></div>` : ''}
     <div class="week-bars">${days.map((x, k) => `<div class="wb${C.dayKey(Date.now()) === x.d ? ' today' : ''}" data-tip="${esc(`<b>${fDate(x.d, { weekday: 'long', day: 'numeric' })}</b><br>${km[k] ? fNum(km[k], 1) + ' km' : 'repos'}`)}">
       <i style="height:${km[k] ? Math.max(8, km[k] / max * 100) : 0}%;background:${x.rs[0] ? kindColor(x.rs[0]) : 'var(--grid)'}"></i><span>${'LMMJVSD'[k]}</span></div>`).join('')}</div>
-    ${st.currentWeeks >= 2 ? `<p class="small" style="margin:8px 0 0">🔥 <b>${st.currentWeeks} semaines</b> d’affilée avec au moins une sortie</p>` : ''}</div>`;
+    ${st.currentWeeks >= 2 ? `<p class="small" style="margin:8px 0 0"><span class="warn">${Icons.i('flame')}</span> <b>${st.currentWeeks} semaines</b> d’affilée avec au moins une sortie</p>` : ''}</div>`;
 }
 const MEDAL = { 1: [Icons.medal(1), 'Record'], 2: [Icons.medal(2), '2e meilleur temps'], 3: [Icons.medal(3), '3e meilleur temps'] };
 function medalsLine(a, max = 4) {
@@ -90,7 +90,7 @@ function nextSessionCard() {
   const s = C.workoutSummary(p.w, M.o), when = p.date === today ? 'Aujourd’hui' : fDate(Date.parse(p.date + 'T12:00'), { weekday: 'long', day: 'numeric', month: 'short' });
   return `<div class="card side click-card" onclick="location.hash='#/plan'"><h2>Prochaine séance</h2>
     <div class="muted small">${when}</div><div class="hero-title">${esc(p.w.name)}</div>
-    <div class="small">≈ ${fDurHM(s.dur)} · ${fNum(s.dist / 1000, 1)} km${p.garmin && !p.garmin.stale ? ' · ⌚ sur la montre' : ''}</div></div>`;
+    <div class="small">≈ ${fDurHM(s.dur)} · ${fNum(s.dist / 1000, 1)} km${p.garmin && !p.garmin.stale ? ` · ${Icons.i('watch')} sur la montre` : ''}</div></div>`;
 }
 /* Une carte du fil d'activités */
 function feedCard(a) {
@@ -100,15 +100,15 @@ function feedCard(a) {
   const excerpt = a.ai ? a.ai.text.replace(/\*\*[^*]+\*\*\s*[—:-]?\s*/g, '').split('\n').find(l => l.trim().length > 40) : null;
   return `<article class="card feed-card" onclick="if(!event.target.closest('button,a'))location.hash='#/sortie/${a.id}'">
     <header class="fc-head"><span class="fc-icon" style="background:${kindColor(a)}">${isRun ? Icons.kind(m.kind && m.kind.key) : Icons.other()}</span>
-      <div class="fc-title"><b>${esc(a.name)}</b><span class="muted small">${fDate(a.start, { weekday: 'long', day: 'numeric', month: 'long' })} à ${new Date(a.start).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })} · ${esc(kindTxt)}${a.isRace ? ' · 🏁 course/test' : ''}</span></div></header>
+      <div class="fc-title"><b>${esc(a.name)}</b><span class="muted small">${fDate(a.start, { weekday: 'long', day: 'numeric', month: 'long' })} à ${new Date(a.start).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}${a.place ? ` · ${esc(a.place)}` : ''} · ${esc(kindTxt)}${a.isRace ? ' · course/test' : ''}</span></div></header>
+    ${a.note && a.note.comment ? `<p class="fc-desc">${esc(a.note.comment)}</p>` : ''}
     <div class="fc-stats">
       ${stat('Distance', fKm(m.dist, 2) + ' km')}${stat('Allure', fPace(paceOf(m.dist, m.moving)) + ' /km')}${stat('Temps', fDur(m.moving))}
       ${m.ascent != null && m.ascent >= 30 ? stat('Dénivelé', '+' + Math.round(m.ascent) + ' m') : ''}${m.avgHr ? stat('FC moy.', Math.round(m.avgHr) + ' bpm') : ''}
     </div>
     ${medalsLine(a)}${feedBadges(a)}${Photos.strip(a)}
     ${a.lat.length ? `<div class="fc-map">${Maps.view({ tracks: [Maps.slim(a)], h: 220, still: true })}</div>` : ''}
-    ${excerpt ? `<p class="small ai-excerpt">🤖 ${esc(excerpt)}</p>` : ''}
-    ${a.note && (a.note.rpe || a.note.comment) ? `<p class="small muted" style="margin:6px 0 0">${a.note.rpe ? `Effort ressenti ${a.note.rpe}/10` : ''}${a.note.comment ? ` · « ${esc(a.note.comment)} »` : ''}</p>` : ''}
+    ${excerpt ? `<p class="small ai-excerpt"><span class="muted">${Icons.i('coach')}</span> ${esc(excerpt)}</p>` : ''}
   </article>`;
 }
 
@@ -144,7 +144,7 @@ function trainingChartsCard() {
   return `<div class="flex" style="margin-bottom:10px"><h2 style="margin:0">Volume et forme</h2><span class="right"></span>
       <span class="range">${Object.entries(RANGES).map(([k, v]) => `<button class="${k === rk ? 'primary' : ''}" onclick="P.dashRange='${k}';saveP();route()">${v[0]}</button>`).join('')}</span></div>
   <div class="card"><h2>Volume par semaine (km)</h2>
-    ${Charts.barChart({ labels: weeks.map(w => fShort(w.s)), values: weeks.map(w => w.km), fadeLast: true, color: 'var(--accent)',
+    ${Charts.barChart({ labels: weeks.map(w => fShort(w.s)), values: weeks.map(w => w.km), fadeLast: true, color: 'var(--s1)',
       tips: weeks.map(w => `<b>Semaine du ${fDate(w.s, { day: 'numeric', month: 'long' })}</b><br>${fNum(w.km, 1)} km · ${w.n} sortie(s) · ${fDurHM(w.time)}`) })}
     <p class="muted small note">La dernière barre (atténuée) est la semaine en cours.</p></div>
   ${fitnessCard(ls)}
