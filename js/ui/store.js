@@ -72,6 +72,7 @@ async function exportBackup(light = false) {
   const slim = a => { if (!light || !a.orig) return a; const o = { ...a }; delete o.orig; return o; };
   const data = { app: 'analyse-course', version: 2, date: Date.now(), acts: acts.map(a => ser(slim(a))), local: {} };
   for (const k of Object.keys(localStorage)) if (k.startsWith('ac-') && !(light && k === 'ac-chat')) data.local[k] = localStorage.getItem(k);
+  if (typeof Photos !== 'undefined') data.photos = await Photos.dump(light);     // allégée : vignettes seulement
   // compressé en gzip (≈ 8 fois plus petit)
   const gz = new Blob([JSON.stringify(data)]).stream().pipeThrough(new CompressionStream('gzip'));
   return new Response(gz).blob();
@@ -88,6 +89,7 @@ async function importBackup(buf) {
     : Array.isArray(v) ? v.map(de) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, de(x)])) : v;
   for (const a of data.acts) await Store.put(de(a));
   for (const [k, v] of Object.entries(data.local || {})) localStorage.setItem(k, v);
+  if (data.photos && typeof Photos !== 'undefined') await Photos.restore(data.photos);
   return { n: data.acts.length, date: data.date, iphone: data.iphone || null };   // iphone : ajouté par le PC pour l'appli iPhone (mobile.js)
 }
 /* Blob → base64 (pour l'envoyer à Python) */

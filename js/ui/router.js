@@ -51,6 +51,28 @@ function subnav(h) {
   if (g[2].length < 2 || typeof Mobile !== 'undefined') return '';
   return `<nav class="subnav">${g[2].map(r => `<a href="${r}" class="${r === key ? 'on' : ''}">${ROUTES.find(x => x[0] === r)[1]}</a>`).join('')}</nav>`;
 }
+/* Chiffres qui montent jusqu'à leur valeur à l'ouverture d'une page (nombres simples seulement :
+   « 1 234 », « 24,04 » — jamais les durées ni les allures) */
+const COUNT_SEL = '.bs b, .you-tiles b, .tile .v, .week-stats b, .th-stats b';
+function countUp(root) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  for (const el of [...root.querySelectorAll(COUNT_SEL)].slice(0, 60)) {
+    const txt = el.textContent.trim(), m = /^(\d{1,3}(?:[\s  ]\d{3})+|\d+)(?:,(\d+))?$/.exec(txt);
+    if (!m) continue;
+    const dec = m[2] ? m[2].length : 0, target = parseFloat(m[1].replace(/\D/g, '') + (dec ? '.' + m[2] : ''));
+    if (!(target > 0)) continue;
+    const grouped = /\D/.test(m[1]), t0 = performance.now(), D = 650;
+    const fmt = v => dec ? v.toFixed(dec).replace('.', ',') : grouped ? Math.round(v).toLocaleString('fr-FR') : String(Math.round(v));
+    const step = now => {
+      if (!el.isConnected) return;
+      const k = Math.min(1, (now - t0) / D);
+      el.textContent = k < 1 ? fmt(target * (1 - (1 - k) ** 3)) : txt;   // la valeur exacte d'origine à la fin
+      if (k < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+}
+let lastHash = null;
 function route() {
   const h = location.hash || '#/';
   const g = groupOf(h);
@@ -66,6 +88,7 @@ function route() {
   app.innerHTML = (h.startsWith('#/sortie/') ? '' : subnav(h)) + html;
   app.classList.remove('appear'); void app.offsetWidth; app.classList.add('appear');   // petit fondu à chaque page
   Charts.bindCharts(); Maps.bind();
+  if (h !== lastHash) { countUp(app); lastHash = h; }        // seulement en arrivant sur la page (pas à chaque rafraîchissement)
 }
 async function start() {
   $('#nav').innerHTML = GROUPS.map(g => `<a href="${g[2][0]}" data-g="${g[0]}" title="${g[0]}"><svg viewBox="0 0 24 24">${ICON[g[1]]}</svg><span>${g[0]}</span></a>`).join('');
@@ -74,6 +97,7 @@ async function start() {
   addEventListener('hashchange', () => { route(); scrollTo(0, 0); });
   initImport();
   try { acts = await Store.all(); } catch (e) { acts = []; toast(`<h3>Stockage indisponible</h3><p>${esc(e.message)}</p>`, 0); }
+  await Photos.load();                         // vignettes des photos en mémoire (affichage immédiat)
   recompute(); route();
   // l'API Python peut être arrivée avant la fin du chargement
   if (window.pywebview && window.pywebview.api && !G.api) window.dispatchEvent(new Event('pywebviewready'));

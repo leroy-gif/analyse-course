@@ -46,7 +46,7 @@ function thumbCard(a) {
   return `<article class="thumb card" onclick="location.hash='#/sortie/${a.id}'">
     <div class="th-map">${a.lat.length ? Maps.view({ tracks: [Maps.slim(a)], h: 140, still: true, markers: false }) : `<div class="th-nomap" style="color:${kindColor(a)}">${icon}</div>`}</div>
     <div class="th-body">
-      <div class="th-title"><span style="color:${kindColor(a)}">${icon}</span><b>${esc(a.name)}</b>${medals ? `<span class="th-medal" title="${medals} record(s)">${Icons.medal(1)}</span>` : ''}</div>
+      <div class="th-title"><span style="color:${kindColor(a)}">${icon}</span><b>${esc(a.name)}</b>${medals ? `<span class="th-medal" title="${medals} record(s)">${Icons.medal(1)}</span>` : ''}${Photos.of(a.id).length ? `<span class="muted small" title="photos">📷 ${Photos.of(a.id).length}</span>` : ''}</div>
       <div class="muted small">${fDate(a.start, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}${a.isRun && m.kind ? ' · ' + esc(m.kind.label) : ''}</div>
       <div class="th-stats"><div><b>${fKm(m.dist, 1)}</b><span>km</span></div><div><b>${fPace(paceOf(m.dist, m.moving))}</b><span>/km</span></div><div><b>${fDur(m.moving)}</b><span>temps</span></div></div>
       ${speedSpark(a)}

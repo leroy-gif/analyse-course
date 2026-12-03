@@ -27,7 +27,7 @@ function viewYou() {
         <p class="sub" style="margin:0">Coureur depuis ${fDate(first.start, { month: 'long', year: 'numeric' })} · ${all.n} sorties · ${fNum(all.km, 0)} km${F.synth ? ` · niveau VDOT <b>${fNum(F.synth, 1)}</b>` : ''}</p></div>
     </div>
     <div class="grid2">
-      <div class="card"><h2>${Y}</h2><div class="you-tiles">${big('km', fNum(year.km, 0))}${big('sorties', year.n)}${big('temps', fDurHM(year.time))}${big('m D+', Math.round(year.up).toLocaleString('fr-FR'))}</div></div>
+      <div class="card"><div class="flex"><h2 style="margin:0">${Y}</h2><span class="right"></span><button class="primary" onclick="Stories.open(${Y})">▶ En stories</button></div><div style="height:10px"></div><div class="you-tiles">${big('km', fNum(year.km, 0))}${big('sorties', year.n)}${big('temps', fDurHM(year.time))}${big('m D+', Math.round(year.up).toLocaleString('fr-FR'))}</div></div>
       <div class="card"><h2>Depuis le début</h2><div class="you-tiles">${big('km', fNum(all.km, 0))}${big('sorties', all.n)}${big('temps', fDurHM(all.time))}${big('m D+', Math.round(all.up).toLocaleString('fr-FR'))}</div></div>
     </div>
     <div class="card"><div class="flex"><h2 style="margin:0">12 dernières semaines</h2><span class="right muted small">moyenne ${fNum(avg, 1)} km / semaine</span></div>

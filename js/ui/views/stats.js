@@ -13,6 +13,7 @@ function viewStats() {
   const st = C.streaks(runs), ach = C.achievements(runs), totals = C.periodTotals(runs, 'year');
   const cmp = (v, p, unit = '', d = 0) => p ? `<span class="${v >= p ? 'ok' : 'muted'}">${v >= p ? '+' : ''}${fNum(v - p, d)}${unit} vs ${r.year - 1}</span>` : '';
   return `<div class="flex"><h1>Statistiques</h1><span class="right"></span>
+      <button class="primary" onclick="Stories.open(${r.year})">▶ Mon année en stories</button>
       <select style="width:auto" onchange="sessionStorage.setItem('ac-year',this.value);route()">${years.map(y => `<option ${y === r.year ? 'selected' : ''}>${y}</option>`).join('')}</select></div>
     <p class="sub">Ton année ${r.year} en course.</p>
     <div class="card recap">

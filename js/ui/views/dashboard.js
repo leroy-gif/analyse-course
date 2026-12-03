@@ -105,7 +105,7 @@ function feedCard(a) {
       ${stat('Distance', fKm(m.dist, 2) + ' km')}${stat('Allure', fPace(paceOf(m.dist, m.moving)) + ' /km')}${stat('Temps', fDur(m.moving))}
       ${m.ascent != null && m.ascent >= 30 ? stat('Dénivelé', '+' + Math.round(m.ascent) + ' m') : ''}${m.avgHr ? stat('FC moy.', Math.round(m.avgHr) + ' bpm') : ''}
     </div>
-    ${medalsLine(a)}${feedBadges(a)}
+    ${medalsLine(a)}${feedBadges(a)}${Photos.strip(a)}
     ${a.lat.length ? `<div class="fc-map">${Maps.view({ tracks: [Maps.slim(a)], h: 220, still: true })}</div>` : ''}
     ${excerpt ? `<p class="small ai-excerpt">🤖 ${esc(excerpt)}</p>` : ''}
     ${a.note && (a.note.rpe || a.note.comment) ? `<p class="small muted" style="margin:6px 0 0">${a.note.rpe ? `Effort ressenti ${a.note.rpe}/10` : ''}${a.note.comment ? ` · « ${esc(a.note.comment)} »` : ''}</p>` : ''}

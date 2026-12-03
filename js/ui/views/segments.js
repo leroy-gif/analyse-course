@@ -56,7 +56,9 @@ function viewSegments() {
         <button class="link" onclick="segAction('${sel.id}','rename')">renommer</button><button class="link" onclick="segAction('${sel.id}','delete')">supprimer</button></div>
       <p class="muted">${fKm(sel.len, 2)} km${sel.grade != null ? ` · pente moyenne ${fNum(sel.grade * 100, 1)} %` : ''}${sel.up ? ` · +${sel.up} m` : ''} · ${ef.length} passage(s)</p>
       <div class="grid2" style="grid-template-columns:1fr 1fr">
-        <div>${Maps.view({ tracks: [{ lat: sel.pts.map(p => p[0]), lon: sel.pts.map(p => p[1]) }], h: 260 })}</div>
+        <div><div class="seg-map act-map">${Maps.view({ tracks: [{ lat: sel.pts.map(p => p[0]), lon: sel.pts.map(p => p[1]) }], h: 260 })}</div>
+          ${ef.length >= 2 ? `<div class="flex" style="margin-top:8px"><select id="raceVs" style="width:auto;max-width:230px">${[...ef].sort((x, y) => y.a.start - x.a.start).filter(e => e !== pr).map(e => `<option value="${e.a.id}">${fShort(e.a.start)} · ${fDur(e.time)}</option>`).join('')}</select>
+            <button class="primary" onclick="Replay.race('${sel.id}')">▶ Course contre ton record</button></div>` : ''}</div>
         <div>${pr ? `<div class="tiles">${tile('Record', fDur(pr.time), `${fPace(pr.pace)} /km · ${fShort(pr.a.start)}`)}${tile('Dernier passage', fDur(byDate[byDate.length - 1].time), fShort(byDate[byDate.length - 1].a.start))}</div>` : '<p class="muted">Aucun passage trouvé.</p>'}
           ${byDate.length >= 2 ? Charts.lineChart({ xs: byDate.map(e => e.a.start), series: [{ ys: byDate.map(e => e.time), color: 'var(--s1)', label: 'Temps', fmt: fDur }], invert: true, yFmt: fDur, xFmt: fShort, tipX: x => fDate(x), dots: true, h: 170 }) : ''}</div>
       </div>

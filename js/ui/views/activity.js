@@ -66,6 +66,7 @@ function actMap(a) {
   const bar = `<div class="trackbar">${TRACK_MODES.filter(([k]) => k !== 'fc' || a.m.hasHR).filter(([k]) => k !== 'pente' || a.m.hasAlt)
       .map(([k, l]) => `<button class="${k === mode ? 'on' : ''}" onclick="P.trackColor='${k}';saveP();route()">${l}</button>`).join('')}
     <button class="${P.trackKm !== false ? 'on' : ''}" title="Bornes kilométriques et répétitions" onclick="P.trackKm=${P.trackKm === false};saveP();route()">Km</button>
+    <span class="tl">${Replay.controls(a.id)}</span>
     ${mode !== 'uni' ? `<span class="tl">${trackLegend(a, mode)}</span>` : ''}</div>`;
   return `<div class="act-map">${Maps.view({ tracks: [actTrack(a, mode)], h: 380, marks: trackMarks(a), link: { key: a.id, tip: p => pointTip(a, p) } })}${bar}</div>`;
 }
@@ -184,6 +185,12 @@ function paceZonesCard(a) {
   const z = C.paceZones(a, vdot), lim = C.paceZoneLimits(vdot);
   const range = k => k === 0 ? `plus lent que ${fPace(1000 / lim[1])} /km` : k === lim.length - 1 ? `plus rapide que ${fPace(1000 / lim[k])} /km` : `${fPace(1000 / lim[k + 1])} – ${fPace(1000 / lim[k])} /km`;
   return `<div class="card"><h2>Temps par zone d’allure <span class="muted small normal">(VDOT ${fNum(vdot, 1)}, allure ajustée à la pente)</span></h2>${zoneBarGeneric(z, C.PACE_ZONES.map(x => x.l), PCOL, range)}</div>`;
+}
+/* Zones d'allure en bandes de fond de la courbe (s/km) : de la plus lente à la plus rapide */
+function paceBands() {
+  const vdot = currentVdot(); if (!vdot) return [];
+  const lim = C.paceZoneLimits(vdot), n = lim.length, pace = k => 1000 / lim[k];
+  return C.PACE_ZONES.map((z, k) => ({ from: k === 0 ? 3600 : pace(k), to: k === n - 1 ? 60 : pace(k + 1), color: PCOL[k], label: z.l }));
 }
 /* ---------- segments de cette sortie */
 function segmentsCard(a) {
@@ -442,13 +449,14 @@ function viewActivity(id, opts = {}) {
   const hrCard = m.hasHR ? `<div class="card"><h2>Temps par zone cardiaque</h2>${zoneBar(m.zones)}
       ${dec != null ? `<p style="margin:16px 0 0"><b>Dérive cardiaque : ${fNum(dec, 1)} %</b> — ${decTxt}.${steady ? '' : ' <span class="muted">(sortie à allure variable : indicateur peu fiable ici)</span>'}</p>
       <p class="muted small note">Compare le rapport allure ajustée / FC de la 1<sup>re</sup> et de la 2<sup>e</sup> moitié. Sous 5 % sur une sortie régulière, l’endurance à cette allure est acquise.</p>` : ''}</div>` : '';
-  const curves = `<div class="card"><h2>Allure (min/km)</h2>${Charts.lineChart({ xs, invert: true, yFmt: fPace, xFmt: v => v + ' km', tipX: tipKm, h: 200, link: lk, series: [
+  const bands = a.isRun ? paceBands() : [];
+  const curves = `<div class="card"><h2>Allure (min/km)${bands.length ? ' <span class="muted small normal">— en fond : tes zones d’allure</span>' : ''}</h2>${Charts.lineChart({ xs, invert: true, yFmt: fPace, xFmt: v => v + ' km', tipX: tipKm, h: 220, link: lk, bands, series: [
       { ys: clip(pace), color: 'var(--s1)', label: 'Allure', fmt: v => fPace(v) + ' /km' },
       ...(m.hasAlt ? [{ ys: clip(gap), color: 'var(--s2)', label: 'Allure ajustée à la pente', fmt: v => fPace(v) + ' /km', dash: true }] : [])] })}</div>
     ${m.hasHR ? `<div class="card"><h2>Fréquence cardiaque (bpm)</h2>${Charts.lineChart({ xs, series: [{ ys: hr, color: 'var(--s2)', label: 'FC', fmt: v => Math.round(v) + ' bpm' }], xFmt: v => v + ' km', tipX: tipKm, h: 170, link: lk })}
       ${m.hrFix ? `<p class="muted small">FC nettoyée : ${m.hrFix.spikes ? `${m.hrFix.spikes} pic(s) du capteur corrigé(s)` : ''}${m.hrFix.spikes && m.hrFix.lockSec ? ', ' : ''}${m.hrFix.lockSec ? `${fDur(m.hrFix.lockSec)} en début de sortie ignorées (capteur accroché à la cadence)` : ''}. <a href="#/profil">Réglage</a></p>` : ''}</div>` : ''}`;
   const TAB = {
-    apercu: () => `${a.isRun ? aiRunCard(a) : ''}${a.isRun ? Plan.activityCard(a) : ''}${intervalsCard(m)}${raceCard(a)}${a.isRun ? noteCard(a) : ''}`,
+    apercu: () => `${a.isRun ? aiRunCard(a) : ''}${a.isRun ? Plan.activityCard(a) : ''}${Photos.card(a)}${intervalsCard(m)}${raceCard(a)}${a.isRun ? noteCard(a) : ''}`,
     analyse: () => `${curves}${hrCard}${a.isRun ? paceZonesCard(a) : ''}${powerCard(a)}${strideCard(m)}`,
     tours: () => `${splitsCard(m)}<div class="grid2">${lapsCard(a) || '<div></div>'}${effortsCard(a)}</div>`,
     segments: () => a.isRun && a.lat.length ? segmentsCard(a) : '<div class="card"><p class="muted">Pas de segment possible sans GPS.</p></div>',

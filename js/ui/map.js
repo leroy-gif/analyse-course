@@ -158,10 +158,18 @@ const Maps = (() => {
     const el = document.getElementById(st.id); if (!el) return;
     const ov = el.querySelector('canvas.ov'), dpr = devicePixelRatio || 1, g = ov.getContext('2d');
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, ov.width, ov.height);
+    // points animés (rejouer une sortie, course contre son record) : { lat, lon, color, label }
+    for (const d of st.dots || []) {
+      const [x, y] = screen(st, el, d.lat, d.lon);
+      g.beginPath(); g.arc(x, y, 9, 0, 7); g.fillStyle = d.color; g.fill(); g.lineWidth = 3; g.strokeStyle = '#fff'; g.stroke();
+      if (d.label) { g.font = '700 11px system-ui, sans-serif'; g.textAlign = 'center'; g.fillStyle = '#fff'; g.fillText(d.label, x, y + 4); }
+    }
     const t = st.tracks[0]; if (st.hover == null || !t) return;
     const [x, y] = screen(st, el, t.lat[st.hover], t.lon[st.hover]);
     g.beginPath(); g.arc(x, y, 8, 0, 7); g.fillStyle = st.accent; g.fill(); g.lineWidth = 3; g.strokeStyle = '#fff'; g.stroke();
   }
+  /* Points animés sur une carte affichée (sans redessiner le fond) */
+  function setDots(id, dots) { const st = live.get(id); if (st) { st.dots = dots; drawHover(st); } }
   /* Point du tracé le plus proche de la souris (≤ 16 px), en indice du tracé affiché */
   function nearestOnTrack(st, el, mx, my, radius = 16) {
     const t = st.tracks[0]; if (!t) return null;
@@ -293,5 +301,5 @@ const Maps = (() => {
     return { tracks, bounds: lats.length ? [q(lats, 0.02), q(lats, 0.98), q(lons, 0.02), q(lons, 0.98)] : null, count: near.length };
   }
   const setTileBase = b => { tileBase = b || null; };
-  return { view, bind, reset, slim, heatTracks, setTileBase, update, viewState };
+  return { view, bind, reset, slim, heatTracks, setTileBase, update, viewState, setDots };
 })();

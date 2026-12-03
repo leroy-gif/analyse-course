@@ -2,7 +2,7 @@
    • code de l'appli : mis en cache à l'installation (liste et version écrites par outils/construire_mobile.py) ;
    • fonds de carte (Esri) : gardés au fur et à mesure (2 000 tuiles au plus).
    Les données (déchiffrées) ne passent jamais par ici : elles sont dans le stockage de l'appli. */
-const VERSION = "f7b067de4c";
+const VERSION = "6ad906bc08";
 const FILES = [
  "./",
  "css/app.css",
@@ -40,11 +40,14 @@ const FILES = [
  "js/ui/map.js",
  "js/ui/parcours.js",
  "js/ui/phone.js",
+ "js/ui/photos.js",
  "js/ui/plan.js",
+ "js/ui/replay.js",
  "js/ui/report.js",
  "js/ui/router.js",
  "js/ui/state.js",
  "js/ui/store.js",
+ "js/ui/stories.js",
  "js/ui/usb.js",
  "js/ui/views/activities.js",
  "js/ui/views/activity.js",

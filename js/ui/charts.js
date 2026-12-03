@@ -60,8 +60,9 @@ const Charts = (() => {
   /* Courbes. series: [{ ys, color, label, fmt, dash?, area?, fills? }] ; refs: [{ y, label }]
      fills : une couleur par point → aire colorée par tranches (profil d'altitude selon la pente)
      link  : { key, idx } → survol lié à la carte ; idx[i] = indice dans l'activité du point i */
+  /* bands : [{ from, to, color, label }] → bandes de fond entre deux valeurs (zones d'allure…) */
   function lineChart({ xs, series, h = 190, yFmt = v => v, xFmt = v => v, xTicks, invert = false, tipX = x => x,
-    yPad = 0.06, zero = false, dots = false, refs = [], yMin, yMax, link: lk = null }) {
+    yPad = 0.06, zero = false, dots = false, refs = [], yMin, yMax, link: lk = null, bands = [] }) {
     const H = h, ml = 52, mr = 14, mt = 10, mb = 26;
     let lo = Infinity, hi = -Infinity;
     for (const s of series) for (const y of s.ys) if (Number.isFinite(y)) { lo = Math.min(lo, y); hi = Math.max(hi, y); }
@@ -75,6 +76,13 @@ const Charts = (() => {
     const Y = y => invert ? mt + (y - lo) / (hi - lo) * (H - mt - mb) : H - mb - (y - lo) / (hi - lo) * (H - mt - mb);
     const id = 'lc' + (seq++);
     let g = '';
+    for (const b of bands) {                           // bandes de fond (coupées aux bornes du graphique)
+      const a = C.clamp(Math.min(b.from, b.to), lo, hi), c = C.clamp(Math.max(b.from, b.to), lo, hi);
+      if (c - a <= 0) continue;
+      const y1 = Math.min(Y(a), Y(c)), y2 = Math.max(Y(a), Y(c));
+      g += `<rect x="${ml}" y="${y1.toFixed(1)}" width="${W - ml - mr}" height="${(y2 - y1).toFixed(1)}" fill="${b.color}" fill-opacity=".13"/>`;
+      if (b.label && y2 - y1 > 14) g += `<text x="${W - mr - 6}" y="${(y1 + y2) / 2 + 4}" text-anchor="end" class="band-l">${esc(b.label)}</text>`;
+    }
     for (const tv of niceTicks(lo, hi)) {
       g += `<line x1="${ml}" x2="${W - mr}" y1="${Y(tv)}" y2="${Y(tv)}" stroke="var(--grid)"/><text x="${ml - 8}" y="${Y(tv) + 4}" text-anchor="end">${yFmt(tv)}</text>`;
     }

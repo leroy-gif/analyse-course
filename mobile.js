@@ -87,7 +87,7 @@ const Mobile = (() => {
     if (p[0] !== 0x1f || p[1] !== 0x8b) throw new Error('Contenu inattendu : mets à jour l’appli du PC puis réessaie.');
     // les données du PC remplacent celles de l'iPhone, SAUF les sorties récupérées ici (Garmin) que le PC n'a pas encore
     const mine = (await Store.all()).filter(a => a.phone);
-    await Store.clear();
+    await Store.clear(); await Photos.clear();
     for (const k of Object.keys(localStorage)) if (k.startsWith('ac-')) localStorage.removeItem(k);
     const r = await importBackup(plain);
     if (mine.length) {
