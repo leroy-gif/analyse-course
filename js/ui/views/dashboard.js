@@ -166,7 +166,7 @@ function viewDashboard() {
   const feed = [...acts].sort((x, y) => y.start - x.start).slice(0, nFeed);
   return `<div class="home">
     <section class="feed">
-      <h1>Fil d’activités</h1><p class="sub">${runs.length} sortie(s) de course · dernière le ${fDate(runs[0].start, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+      <div class="flex"><h1>Fil d’activités</h1><span class="right"></span>${isApp() ? `<button title="Petite fenêtre toujours visible : forme du jour, semaine, prochaine séance, objectif" onclick="Widget.show()">${Icons.i('watch')} Mini-fenêtre</button>` : ''}</div><p class="sub">${runs.length} sortie(s) de course · dernière le ${fDate(runs[0].start, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
       ${feed.map(feedCard).join('')}
       ${acts.length > nFeed ? `<p style="text-align:center"><button onclick="sessionStorage.setItem('ac-feed',${nFeed + 10});route()">Voir plus d’activités</button></p>` : ''}
     </section>
@@ -174,6 +174,8 @@ function viewDashboard() {
       ${readinessCard(rd)}
       ${nextSessionCard()}
       ${weekCard()}
+      ${weekLoadCard()}
+      ${weekBilanCard()}
       <div class="card side"><h2>Niveau et prédictions</h2>
         <div class="pred-mini"><div><span>Niveau (VDOT)</span><b>${fNum(F.synth, 1)}</b></div><div><span>5 km</span><b>${fDur(pr[0].synth)}</b></div>
           <div><span>10 km</span><b>${fDur(pr[1].synth)}</b></div><div><span>Semi</span><b>${fDur(pr[2].synth)}</b></div></div>

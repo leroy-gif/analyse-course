@@ -526,3 +526,19 @@ td.cal,td.cal.wk{border-bottom:1px solid var(--grid)}        /* (le calendrier g
 .empty-ic .ic{width:28px;height:28px}
 .empty b{display:block;font-size:16px;margin-bottom:4px}
 .empty p{margin:0 auto 14px;max-width:460px}
+/* ===== Analyses avancées (js/ui/views/insights.js) ===== */
+.ptabs{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 18px;border-bottom:1px solid var(--border)}
+.ptabs a{padding:9px 14px;color:var(--ink2);text-decoration:none;font-weight:600;font-size:14px;border-bottom:3px solid transparent;margin-bottom:-1px}
+.ptabs a.on{color:var(--accent);border-bottom-color:var(--accent)}
+.diverge{position:relative;height:10px;background:var(--surface);border-radius:5px}
+.diverge::after{content:'';position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:var(--muted)}
+.diverge i{position:absolute;top:0;bottom:0;border-radius:5px}
+.effort-bar{position:relative;height:14px;background:var(--surface);border-radius:7px;overflow:hidden;margin-top:6px}
+.effort-bar .zone{position:absolute;top:0;bottom:0;background:var(--goodfill);opacity:.55}
+.effort-bar .done{position:absolute;left:0;top:3px;bottom:3px;background:var(--accent);border-radius:4px}
+.habits{display:grid;grid-template-columns:30px repeat(24,minmax(0,1fr));gap:2px;font-size:11px;color:var(--muted)}
+.habits>span{white-space:nowrap;overflow:visible;min-width:0}
+.habits i{display:block;aspect-ratio:1;border-radius:3px;background:var(--accent)}
+.wristband{font-family:system-ui,sans-serif;border:2px solid #222;border-radius:8px;display:inline-flex;overflow:hidden}
+.wristband div{padding:4px 8px;border-right:1px solid #999;text-align:center;font-size:12px}
+.wristband div b{display:block;font-size:15px}

@@ -214,16 +214,17 @@
     }
     return segs;
   };
+  /* mode.gradeFn : coût de la pente personnel (C.personalGrade(…).fn), sinon Minetti (C.gradeFactor) */
   C.routePrediction = function (route, mode) {
-    const segs = C.routeSegments(route), D = route.total;
-    const flatTimeFor = v0 => C.sum(segs.map(s => s.len * C.gradeFactor(s.grade) / v0));
+    const segs = C.routeSegments(route), D = route.total, gf = mode.gradeFn || C.gradeFactor;
+    const flatTimeFor = v0 => C.sum(segs.map(s => s.len * gf(s.grade) / v0));
     let v0;                                                    // vitesse « équivalent plat » (m/s)
     if (mode.target) { v0 = flatTimeFor(1) / mode.target; }   // temps total = Σ len·f / v0
     else { const flatT = C.timeForVdot(D, mode.vdot); v0 = D / flatT; }
     const total = flatTimeFor(v0), flat = D / v0;
     const kms = []; let acc = 0, km = 1, kt = 0, kup = 0, kdown = 0, eleStart = segs.length ? route.pts[0].ele : 0;
     for (const s of segs) {
-      const dt = s.len * C.gradeFactor(s.grade) / v0;
+      const dt = s.len * gf(s.grade) / v0;
       kt += dt; acc += dt;
       const de = s.ele - eleStart; if (de > 0) kup += de; else kdown -= de; eleStart = s.ele;
       if (s.d1 >= km * 1000 - 1e-6 || s === segs[segs.length - 1]) {

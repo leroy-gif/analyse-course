@@ -38,6 +38,7 @@ function viewStats() {
         ${totals.map(t => `<tr><td>${t.key}</td><td class="r">${t.n}</td><td class="r"><b>${fNum(t.km, 0)}</b></td><td class="r">${Math.round(t.ascent)} m</td><td class="r">${fKm(t.longest, 1)} km</td></tr>`).join('')}</table>
         <p class="pad small">Série en cours : <b>${st.currentWeeks} semaine(s)</b> d’affilée avec au moins une sortie · record : <b>${st.weeks.best} semaines</b> · plus longue série de jours consécutifs : <b>${st.days.best}</b>.</p></div>
     </div>
+    ${habitsCard()}
     ${reportPicker()}
     <div class="card"><h2>Trophées <span class="muted small normal">${ach.filter(x => x.got).length} / ${ach.length}</span></h2>
       ${trophiesGrid(ach)}</div>`;

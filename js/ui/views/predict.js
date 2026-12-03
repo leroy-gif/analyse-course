@@ -29,6 +29,12 @@ function delRoute(id) {
   if (!confirm('Supprimer ce parcours ?')) return;
   Routes.save(Routes.all().filter(r => r.id !== id)); route();
 }
+/* prédiction sur un parcours : selon ma forme ou pour un temps visé ; coût de la pente
+   personnel si coché (Forme et progrès › Analyses), sinon Minetti */
+function routePred(r, F, mode, target) {
+  const pg = P.myGrade ? myGrade() : null, gradeFn = pg ? pg.fn : undefined;
+  return mode === 'objectif' && target ? C.routePrediction(r, { target, gradeFn }) : F.synth ? C.routePrediction(r, { vdot: F.synth, gradeFn }) : null;
+}
 function routeCard(F) {
   const list = Routes.all();
   const sel = list.find(r => r.id === sessionStorage.getItem('ac-route')) || list[0];
@@ -39,12 +45,13 @@ function routeCard(F) {
   const r = Routes.unpack(sel);
   const mode = sessionStorage.getItem('ac-route-mode') || 'forme';
   const target = parseTime(sessionStorage.getItem('ac-route-target') || '') || (P.goal && Math.abs(P.goal.d - r.total) < 500 ? P.goal.t : null);
-  const pr = mode === 'objectif' && target ? C.routePrediction(r, { target }) : F.synth ? C.routePrediction(r, { vdot: F.synth }) : null;
+  const pr = routePred(r, F, mode, target);
   const xs = r.pts.map(p => p.d / 1000);
   return `<div class="card">${head}
     <div class="flex" style="margin:12px 0">
       <select style="width:auto" onchange="sessionStorage.setItem('ac-route',this.value);route()">${list.map(x => `<option value="${x.id}" ${x.id === sel.id ? 'selected' : ''}>${esc(x.name)} — ${fKm(x.total, 1)} km</option>`).join('')}</select>
       <button class="link" onclick="delRoute('${sel.id}')">supprimer</button>
+      ${myGrade() ? `<label class="check" style="margin:0"><input type="checkbox" ${P.myGrade ? 'checked' : ''} onchange="P.myGrade=this.checked;saveP();route()"> mon coût de la pente</label>` : ''}
       <span class="right"></span>
       <button class="${mode === 'forme' ? 'primary' : ''}" onclick="sessionStorage.setItem('ac-route-mode','forme');route()">Selon ma forme</button>
       <button class="${mode === 'objectif' ? 'primary' : ''}" onclick="sessionStorage.setItem('ac-route-mode','objectif');route()">Pour un temps visé</button>
@@ -61,7 +68,7 @@ function routeCard(F) {
     <table class="small"><tr><th>Km</th><th class="r">Allure à tenir</th><th class="r">Temps du km</th><th class="r">Temps cumulé</th><th class="r">Montée</th><th class="r">Descente</th></tr>
     ${pr.kms.map(k => `<tr><td>${k.len < 1000 ? fNum(k.km - 1 + k.len / 1000, 2) : k.km}</td><td class="r"><b>${fPace(k.pace)}</b></td><td class="r">${fDur(k.time)}</td><td class="r">${fDur(k.cum)}</td><td class="r">${k.up >= 1 ? '+' + Math.round(k.up) + ' m' : ''}</td><td class="r">${k.down >= 1 ? '−' + Math.round(k.down) + ' m' : ''}</td></tr>`).join('')}
     </table>
-    <p class="muted small note">Principe : effort constant. L’allure ralentit dans les montées et accélère un peu dans les descentes (coût de la pente selon Minetti, gain en descente plafonné). ${mode === 'forme' ? `Forme utilisée : VDOT ${fNum(F.synth, 1)}.` : ''} Ne tient pas compte du vent, de la chaleur ni des virages.</p>`}
+    <p class="muted small note">Principe : effort constant. L’allure ralentit dans les montées et accélère un peu dans les descentes (coût de la pente ${P.myGrade && myGrade() ? '<b>mesuré sur tes sorties</b>' : 'selon Minetti'}, gain en descente plafonné). ${mode === 'forme' ? `Forme utilisée : VDOT ${fNum(F.synth, 1)}.` : ''} Ne tient pas compte du vent, de la chaleur ni des virages.</p>`}
   </div>`;
 }
 
@@ -119,6 +126,7 @@ function viewPredict() {
       <p class="muted small">Projection : tendance de ton VDOT sur 12 semaines, plafonnée à +1 point/mois et appliquée au maximum sur 6 mois. La probabilité tient compte de l’incertitude, qui grandit avec l’éloignement de la date. C’est une indication, pas une garantie.</p>
     </div>` : ''}
   </div>
+  ${raceDayCard(F)}
   ${resultsCard()}
   ${paces.length ? `<div class="card tight"><h2 class="pad">Allures d’entraînement conseillées (VDOT ${fNum(F.synth, 1)})</h2>
     <table><tr><th>Type</th><th class="r">Allure (min/km)</th><th>Usage</th></tr>
@@ -178,4 +186,50 @@ function saveGoal() {
   const t = parseTime($('#gT').value), date = new Date($('#gW').value + 'T09:00').getTime();
   if (!(d > 500) || !t || !isFinite(date)) { alert('Vérifie la distance, le temps (ex. 1:30:00) et la date.'); return; }
   P.goal = { d, t, date }; saveP(); route();
+}
+
+/* ------------------------------------------------- jour J : chaleur, ravitaillement, bracelet
+   Base : temps visé (objectif) ou temps prédit ; + chaleur (ta propre perte par °C si mesurée) ;
+   temps de passage au km (parcours chargé de la même distance : allures selon le dénivelé). */
+function raceDayPlan(F) {
+  const G = P.goal; if (!G) return null;
+  const basis = sessionStorage.getItem('ac-rd-basis') || 'objectif', temp = parseFloat(sessionStorage.getItem('ac-rd-temp') || '15');
+  const base = basis === 'forme' && F.synth ? C.timeForVdot(G.d, F.synth) : G.t;
+  const slope = memo('heat', () => C.heatEffect(runs, PV)).slope;
+  const rd = C.raceDay(base, G.d, { tempC: temp, heatSlope: slope });
+  const r = Routes.all().map(Routes.unpack).find(x => Math.abs(x.total - G.d) < G.d * 0.03);
+  const rp = r ? routePred(r, F, 'objectif', rd.total) : null;
+  const splits = rp ? rp.kms.map(k => ({ km: k.len < 1000 ? fNum(k.km - 1 + k.len / 1000, 1) : String(k.km), cum: k.cum, pace: k.pace }))
+    : [...Array.from({ length: Math.floor(G.d / 1000) }, (_, i) => ({ km: String(i + 1), cum: rd.pace * (i + 1), pace: rd.pace })),
+      ...(G.d % 1000 > 50 ? [{ km: fNum(G.d / 1000, 1), cum: rd.total, pace: rd.pace }] : [])];
+  return { G, basis, temp, base, slope, rd, splits, route: r ? r.name : null };
+}
+function raceDayCard(F) {
+  const x = raceDayPlan(F); if (!x) return '';
+  const { G, rd } = x, set = (k, v) => `sessionStorage.setItem('${k}',${v});route()`;
+  return `<div class="card"><div class="flex"><h2 style="margin:0">Jour J : ${fKm(G.d, G.d % 1000 ? 1 : 0)} km le ${fDate(G.date, { day: 'numeric', month: 'long' })}</h2><span class="right"></span>
+      <select style="width:auto" onchange="${set('ac-rd-basis', 'this.value')}"><option value="objectif" ${x.basis === 'objectif' ? 'selected' : ''}>pour mon objectif (${fDur(G.t)})</option>${F.synth ? `<option value="forme" ${x.basis === 'forme' ? 'selected' : ''}>selon ma forme actuelle</option>` : ''}</select>
+      <label class="check" style="margin:0">Température <input type="number" min="-10" max="40" value="${x.temp}" style="width:64px" onchange="${set('ac-rd-temp', 'this.value')}"> °C</label></div>
+    <div class="tiles" style="margin-top:12px">
+      ${tile('Temps de base', fDur(x.base), x.basis === 'objectif' ? 'ton objectif' : 'prédit aujourd’hui')}
+      ${tile('Effet de la chaleur', rd.extra ? '+' + fDur(rd.extra) : '0', x.temp > 15 ? (x.slope ? `mesuré sur toi : ${fNum(x.slope, 1)} s/km par °C` : 'estimation générale (≈ 0,35 % par °C au-dessus de 15 °C)') : 'pas de pénalité sous 15 °C')}
+      ${tile('Temps réaliste', fDur(rd.total), fPace(rd.pace) + ' /km de moyenne')}
+      ${tile('Glucides', rd.carbsPerHour ? rd.carbsPerHour + ' g / heure' : 'pas nécessaire', rd.gels.length ? `${rd.gels.length} gel(s)` : 'course courte : de l’eau suffit')}</div>
+    <p class="small">${rd.gels.length ? `<b>Gels</b> : ${rd.gels.map(g => `${fDur(g.t)} (≈ km ${fNum(g.km, 0)})`).join(' · ')}. ` : ''}${rd.waters.length ? `<b>Boire</b> quelques gorgées aux km ${rd.waters.join(', ')}.` : ''}</p>
+    <p class="small">Temps de passage${x.route ? ` (parcours « ${esc(x.route)} », allures selon le dénivelé)` : ' (allure régulière)'} : ${x.splits.filter((s, i) => (i + 1) % 5 === 0 || i === x.splits.length - 1).map(s => `km ${s.km} <b>${fDur(s.cum)}</b>`).join(' · ')}</p>
+    <button onclick="printWristband()">${Icons.i('download')} Bracelet d’allures à imprimer</button>
+    <p class="muted small note">Chaleur : à fréquence cardiaque égale, ta perte d’allure par °C est mesurée sur tes sorties (Forme et progrès › Analyses) ; sinon estimation générale. Ravitaillement : un gel toutes les 35 min au-delà de 1 h 15 d’effort, quelques gorgées tous les 5 km.</p></div>`;
+}
+function printWristband() {
+  const x = raceDayPlan(C.fitnessAt(runs, Date.now(), P.window)); if (!x) return;
+  const rows = []; for (let i = 0; i < x.splits.length; i += 11) rows.push(x.splits.slice(i, i + 11));
+  const html = `<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Bracelet d'allures</title><style>
+    @page{size:A4 landscape;margin:12mm} body{font-family:"Segoe UI",system-ui,sans-serif;margin:0}
+    .band{display:flex;border:2px solid #111;border-radius:6px;overflow:hidden;margin:0 0 6mm;width:max-content}
+    .band div{width:22mm;padding:2mm 0;text-align:center;border-right:1px solid #999;font-size:9pt}.band div:last-child{border-right:0}
+    .band b{display:block;font-size:13pt}.head{font-size:10pt;margin:0 0 3mm}</style></head><body>
+    <p class="head"><b>${fKm(x.G.d, x.G.d % 1000 ? 1 : 0)} km en ${fDur(x.rd.total)}</b> — ${fPace(x.rd.pace)} /km${x.temp > 15 ? ` · prévu pour ${x.temp} °C` : ''}${x.rd.gels.length ? ` · gels : ${x.rd.gels.map(g => 'km ' + fNum(g.km, 0)).join(', ')}` : ''}. Découpe chaque bande et scotche-la autour du poignet.</p>
+    ${rows.map(r => `<div class="band">${r.map(s => `<div>km ${s.km}<b>${fDur(s.cum)}</b>${fPace(s.pace)}</div>`).join('')}</div>`).join('')}
+    </body></html>`;
+  exportPdf(html, `Bracelet ${fKm(x.G.d, 0)} km ${isoDate(x.G.date)}.pdf`);
 }

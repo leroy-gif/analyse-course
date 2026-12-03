@@ -60,7 +60,8 @@ function viewSegments() {
           ${ef.length >= 2 ? `<div class="flex" style="margin-top:8px"><select id="raceVs" style="width:auto;max-width:230px">${[...ef].sort((x, y) => y.a.start - x.a.start).filter(e => e !== pr).map(e => `<option value="${e.a.id}">${fShort(e.a.start)} · ${fDur(e.time)}</option>`).join('')}</select>
             <button class="primary" onclick="Replay.race('${sel.id}')">▶ Course contre ton record</button></div>` : ''}</div>
         <div>${pr ? `<div class="tiles">${tile('Record', fDur(pr.time), `${fPace(pr.pace)} /km · ${fShort(pr.a.start)}`)}${tile('Dernier passage', fDur(byDate[byDate.length - 1].time), fShort(byDate[byDate.length - 1].a.start))}</div>` : '<p class="muted">Aucun passage trouvé.</p>'}
-          ${byDate.length >= 2 ? Charts.lineChart({ xs: byDate.map(e => e.a.start), series: [{ ys: byDate.map(e => e.time), color: 'var(--s1)', label: 'Temps', fmt: fDur }], invert: true, yFmt: fDur, xFmt: fShort, tipX: x => fDate(x), dots: true, h: 170 }) : ''}</div>
+          ${byDate.length >= 2 ? Charts.lineChart({ xs: byDate.map(e => e.a.start), series: [{ ys: byDate.map(e => e.time), color: 'var(--s1)', label: 'Temps', fmt: fDur }], invert: true, yFmt: fDur, xFmt: fShort, tipX: x => fDate(x), dots: true, h: 170 }) : ''}
+          ${segHrChart(byDate)}</div>
       </div>
       ${ef.length ? `<table><tr><th>#</th><th>Date</th><th class="r">Temps</th><th class="r">Allure</th><th class="r">FC moy</th><th>Sortie</th></tr>
         ${ef.slice(0, 25).map((e, k) => `<tr class="click" onclick="location.hash='#/sortie/${e.a.id}'"><td>${k === 0 ? Icons.i('trophy') : k + 1}</td><td>${fDate(e.a.start)}</td><td class="r"><b>${fDur(e.time)}</b></td><td class="r">${fPace(e.pace)}</td><td class="r">${e.hr ? Math.round(e.hr) : '–'}</td><td>${esc(e.a.name)}</td></tr>`).join('')}</table>` : ''}

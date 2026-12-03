@@ -32,6 +32,7 @@ function recompute() {
   applyThreshold();
   if (typeof PhoneAccess !== 'undefined') PhoneAccess.schedule(); // pages du téléphone à republier
   if (typeof IPhoneBook !== 'undefined') IPhoneBook.schedule();   // carnet PDF chiffré (au plus 1 fois / min)
+  if (typeof Widget !== 'undefined') Widget.schedule();           // mini-fenêtre du PC, si ouverte
 }
 
 /* ---- Seuil détecté → zones FC à jour toutes seules

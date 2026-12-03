@@ -2,7 +2,7 @@
    • code de l'appli : mis en cache à l'installation (liste et version écrites par outils/construire_mobile.py) ;
    • fonds de carte (Esri) : gardés au fur et à mesure (2 000 tuiles au plus).
    Les données (déchiffrées) ne passent jamais par ici : elles sont dans le stockage de l'appli. */
-const VERSION = "3a4019b6ff";
+const VERSION = "dc8ff1258c";
 const FILES = [
  "./",
  "css/app.css",
@@ -20,9 +20,12 @@ const FILES = [
  "js/core/edit.js",
  "js/core/history.js",
  "js/core/hrclean.js",
+ "js/core/insights.js",
  "js/core/parsers.js",
+ "js/core/plantools.js",
  "js/core/power.js",
  "js/core/predict.js",
+ "js/core/projection.js",
  "js/core/routing.js",
  "js/core/segments.js",
  "js/core/stats.js",
@@ -42,6 +45,7 @@ const FILES = [
  "js/ui/phone.js",
  "js/ui/photos.js",
  "js/ui/plan.js",
+ "js/ui/plancoach.js",
  "js/ui/replay.js",
  "js/ui/report.js",
  "js/ui/router.js",
@@ -54,6 +58,7 @@ const FILES = [
  "js/ui/views/calendar.js",
  "js/ui/views/coach.js",
  "js/ui/views/dashboard.js",
+ "js/ui/views/insights.js",
  "js/ui/views/parcours.js",
  "js/ui/views/plan.js",
  "js/ui/views/predict.js",
@@ -63,6 +68,7 @@ const FILES = [
  "js/ui/views/stats.js",
  "js/ui/views/you.js",
  "js/ui/vpn.js",
+ "js/ui/widget.js",
  "manifest.webmanifest",
  "mobile.css",
  "mobile.js"

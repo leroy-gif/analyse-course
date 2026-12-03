@@ -92,13 +92,16 @@ Structure (titres en gras) :
 **Progression** — efficacité aérobie, VDOT, prédictions, objectif s'il y en a un.
 **La suite** — 3 à 5 recommandations concrètes pour la ou les semaines suivantes (volume visé, séances clés avec allures ou FC).`;
 const bilanKey = o => `${o.k}:${isoDate(o.s)}`;
-function aiBilanStart(k) {
+function aiBilanStart(k, auto = false) {
   const o = Sum.periods().find(x => x.k === k), key = bilanKey(o);
   if (jobFor('bilan', key)) return;
   aiStart({ kind: 'bilan', key, label: `${o.l} (du ${fShort(o.s)})`,
     messages: [{ role: 'system', content: SYS_BILAN }, { role: 'user', content: Sum.period(o) }],
     onDone: (j, st) => {
-      if (!st.stopped && j.text.trim()) { const b = Store.kv.get('ac-bilans', {}); b[key] = { ...saveRec(j, st), label: j.label }; Store.kv.set('ac-bilans', b); }
+      if (!st.stopped && j.text.trim()) {
+        const b = Store.kv.get('ac-bilans', {}); b[key] = { ...saveRec(j, st), label: j.label }; Store.kv.set('ac-bilans', b);
+        if (auto) toast('<h3>Bilan de la semaine prêt</h3><p>Ton coach a fait le point sur ta semaine. <a href="#/coach" onclick="sessionStorage.setItem(\'ac-per\',\'pweek\')">Le lire</a></p>', 0);
+      }
       route();
     } });
   route();
@@ -109,4 +112,22 @@ window.addEventListener('pywebviewready', async () => {
   for (let i = 0; i < 50 && !G.api; i++) await new Promise(r => setTimeout(r, 100));
   if (!G.api || FOND) return;            // arrière-plan : ne pas démarrer Ollama
   AI.status = await G.api.ai_status(); route();
+  setTimeout(aiWeeklyAuto, 20000);       // laisse l'appli finir de démarrer (synchro Garmin…)
 });
+
+/* Bilan automatique de la semaine écoulée : une fois par semaine, à l'ouverture de l'appli,
+   s'il y a eu des sorties et que le bilan n'existe pas encore (réglage « P.coachAuto »). */
+function aiWeeklyAuto() {
+  if (P.coachAuto === false || FOND || !AI.status || !AI.status.ok || Object.keys(AI.jobs).length) return;
+  const o = Sum.periods().find(x => x.k === 'pweek'), key = bilanKey(o);
+  if (Store.kv.get('ac-bilans', {})[key] || !runs.some(a => a.start >= o.s && a.start <= o.e)) return;
+  aiBilanStart('pweek', true);
+}
+/* Accueil : le dernier bilan de la semaine (début du texte) */
+function weekBilanCard() {
+  const o = Sum.periods().find(x => x.k === 'pweek'), b = Store.kv.get('ac-bilans', {})[bilanKey(o)];
+  if (!b) return '';
+  const first = (b.text.split(/\n\s*\n/).find(p => p.replace(/\*\*[^*]+\*\*/g, '').trim().length > 30) || b.text).replace(/\*\*[^*]+\*\*\s*[—-]?\s*/g, '');
+  return `<div class="card side click-card" onclick="sessionStorage.setItem('ac-per','pweek');location.hash='#/coach'"><h2>${Icons.i('coach')} Bilan de la semaine</h2>
+    <p class="small" style="margin:0">${esc(first.slice(0, 260))}${first.length > 260 ? '…' : ''}</p><p class="small" style="margin:6px 0 0"><a>Lire le bilan ›</a></p></div>`;
+}

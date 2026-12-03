@@ -254,6 +254,6 @@ const Plan = (() => {
       <p class="small"><a href="#/plan">Voir le plan ›</a></p></div>`;
   }
 
-  return { all, get, opts, matches, stateOf, forAct, refreshLaps, importFiles, download, sendGarmin, sendUsb, edit, remove,
+  return { all, get, save, upsert, newId, opts, matches, stateOf, forAct, refreshLaps, importFiles, download, sendGarmin, sendUsb, edit, remove,
     stepsHtml, compareHtml, activityCard, endTxt, tgtTxt, ...E };
 })();

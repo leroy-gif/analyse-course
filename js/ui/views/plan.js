@@ -21,7 +21,8 @@ function viewPlan() {
   if (!list.length) return `${head}<div class="card"><p>Ajoute tes séances prévues : l’appli les compare ensuite à ce que tu as vraiment couru (étape par étape quand la séance a été suivie sur la montre) et peut les envoyer sur ta montre.</p>
     <ul><li><b>Importer un dossier</b> : un dossier de séances .fit (par exemple ton plan semi, dossier <code>Semaines</code> : les 26 semaines d’un coup, dates prises dans les calendriers).</li>
       <li><b>Importer des séances</b> : quelques fichiers .fit de séances (Garmin Connect, autre appli…).</li>
-      <li><b>+ Nouvelle séance</b> : la créer ici (échauffement, répétitions, cibles d’allure ou de FC).</li></ul></div>`;
+      <li><b>+ Nouvelle séance</b> : la créer ici (échauffement, répétitions, cibles d’allure ou de FC).</li>
+      <li><b>Générer un plan</b> : un plan complet vers ta course (phases, allures de ton niveau).${app ? ' <button class="primary" onclick="PlanTools.generator()">Générer un plan…</button>' : ''}</li></ul></div>`;
 
   // ---- semaines affichées : 3 passées → 3 à venir (ou tout le plan)
   const showAll = sessionStorage.getItem('ac-plan-all') === '1';
@@ -62,7 +63,7 @@ function viewPlan() {
   }).join('');
   const more = list.length > [...weeks.values()].flat().length || showAll
     ? `<p><button class="link" onclick="sessionStorage.setItem('ac-plan-all','${showAll ? '0' : '1'}');route()">${showAll ? 'Seulement les semaines proches' : `Tout le plan (${list.length} séances)`}</button></p>` : '';
-  return `${head}${tiles}${blocks || emptyBox(Icons.i('target'), 'Aucune séance ces semaines-ci', 'Les séances plus lointaines sont dans « Tout le plan ».')}${more}
+  return `${head}${tiles}${PlanTools.card()}${blocks || emptyBox(Icons.i('target'), 'Aucune séance ces semaines-ci', 'Les séances plus lointaines sont dans « Tout le plan ».')}${more}
     <p class="muted small note">Prévu / réalisé : la séance est associée à ta sortie du même jour. Le détail étape par étape demande que la séance ait été lancée depuis la montre (chaque étape = un tour). « Envoyer à Garmin » place la séance dans ton calendrier Garmin Connect : la montre la reçoit à sa prochaine synchronisation.</p>`;
 }
 

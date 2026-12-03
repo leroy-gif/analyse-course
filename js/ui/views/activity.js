@@ -490,7 +490,7 @@ function viewActivity(id, opts = {}) {
       ${m.hrFix ? `<p class="muted small">FC nettoyée : ${m.hrFix.spikes ? `${m.hrFix.spikes} pic(s) du capteur corrigé(s)` : ''}${m.hrFix.spikes && m.hrFix.lockSec ? ', ' : ''}${m.hrFix.lockSec ? `${fDur(m.hrFix.lockSec)} en début de sortie ignorées (capteur accroché à la cadence)` : ''}. <a href="#/profil">Réglage</a></p>` : ''}</div>` : ''}`;
   const TAB = {
     apercu: () => `${a.isRun ? aiRunCard(a) : ''}${a.isRun ? Plan.activityCard(a) : ''}${Photos.card(a)}${intervalsCard(m)}${raceCard(a)}${a.isRun ? noteCard(a) : ''}`,
-    analyse: () => `${allNumbersCard(a)}${curves}${hrCard}${a.isRun ? paceZonesCard(a) : ''}${powerCard(a)}${strideCard(m)}`,
+    analyse: () => `${allNumbersCard(a)}${curves}${hrCard}${a.isRun ? paceZonesCard(a) + paceDistCard([a], 'Temps passé à chaque allure') : ''}${powerCard(a)}${strideCard(m)}`,
     tours: () => `${splitsCard(m)}<div class="grid2">${lapsCard(a) || '<div></div>'}${effortsCard(a)}</div>`,
     segments: () => a.isRun && a.lat.length ? segmentsCard(a) : '<div class="card"><p class="muted">Pas de segment possible sans GPS.</p></div>',
     comparer: () => `${a.isRun ? comparablesCard(a) + compareCard(a) : ''}${checkCard(a)}`,

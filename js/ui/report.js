@@ -91,8 +91,9 @@ function buildMonthReport(Y, M) {
   Charts.reset();
   return html;
 }
-async function exportMonthReport(Y, M) {
-  const html = buildMonthReport(Y, M), name = `Rapport course ${Y}-${String(M + 1).padStart(2, '0')}.pdf`;
+const exportMonthReport = (Y, M) => exportPdf(buildMonthReport(Y, M), `Rapport course ${Y}-${String(M + 1).padStart(2, '0')}.pdf`);
+/* Page HTML autonome → PDF (PC : vrai fichier ; navigateur / iPhone : fenêtre d'impression) */
+async function exportPdf(html, name) {
   if (isApp()) {
     toast('<h3>Rapport</h3><p>Création du PDF…</p>', 0);
     const r = await G.api.report_pdf(html, name);
